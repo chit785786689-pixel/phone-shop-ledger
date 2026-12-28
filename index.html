@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ဖုန်းစာရင်း" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>ဖုန်းရောင်းဝယ် &amp; ဖုန်းပြင် စာရင်း</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    html.dark {
+      --background: #0f172a;
+      --card: #1e293b;
+      --sidebar: #162033;
+      --border: #334155;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #334155;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    body {
+      font-family: "Noto Sans Myanmar", system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .modal-backdrop { background-color: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
+    @media print {
+      body * { visibility: hidden; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
+      #receiptPrintArea { position: fixed; inset: 0; padding: 20px; background: white; color: black; }
+    }
+  </style>
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('mm_phone_shop_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerShopName" class="text-lg sm:text-xl font-bold tracking-tight truncate">ဖုန်းရောင်းဝယ် &amp; ဖုန်းပြင် စာရင်း</h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">ဖုန်းအရောင်းအဝယ်၊ IMEI လက်ကျန်၊ ဖုန်းပြင်မှတ်တမ်းနှင့် အမြတ်တွက်ချက်မှု</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnThemeToggle" type="button" title="အလင်း/အမှောင် ပြောင်းရန်" class="h-9 w-9 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] flex items-center justify-center text-sm transition" aria-label="အလင်း/အမှောင် ပြောင်းရန်">
+          🌙
+        </button>
+
+        <select id="currencySelect" aria-label="ငွေကြေးရွေးချယ်ရန်" class="h-9 px-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium text-[var(--foreground)]">
+          <option value="MMK">MMK (ကျပ်)</option>
+          <option value="THB">THB (฿)</option>
+          <option value="USD">USD ($)</option>
+        </select>
+
+        <button id="btnNewRepair" type="button" class="h-9 px-3 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-semibold inline-flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4 text-[var(--warning)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
+          </svg>
+          <span>ဖုန်းပြင်လက်ခံ</span>
+        </button>
+
+        <button id="btnNewTrade" type="button" class="h-9 px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>ဖုန်းရောင်း / ဝယ်</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sample Data Notice -->
+    <div id="sampleBanner" class="hidden rounded-xl bg-[var(--card)] border border-[var(--border)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-[var(--muted-foreground)]">
+        <span class="w-2 h-2 rounded-full bg-[var(--warning)] shrink-0"></span>
+        <span>နမူနာဖုန်းစာရင်းနှင့် ပြင်စာရင်းများ ပြသထားပါသည်။ စတင်အသုံးပြုရန် ရှင်းလင်းနိုင်ပါသည်။</span>
+      </div>
+      <button id="btnClearSample" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] font-medium">
+        နမူနာဒေတာ ရှင်းမည်
+      </button>
+    </div>
+
+    <!-- Navigation Tabs & Period -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <nav class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl overflow-x-auto no-scrollbar whitespace-nowrap" role="tablist">
+        <button data-tab="trades" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">ဖုန်းရောင်း/ဝယ်</button>
+        <button data-tab="repairs" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5">
+          <span>ဖုန်းပြင်စာရင်း</span>
+          <span id="activeRepairBadge" class="hidden px-1.5 py-0.5 rounded-full text-xs bg-[var(--warning)] text-[var(--primary-foreground)] font-bold">0</span>
+        </button>
+        <button data-tab="stock" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5">
+          <span>ဖုန်းလက်ကျန် (Stock)</span>
+          <span id="stockBadge" class="hidden px-1.5 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--foreground)] font-bold">0</span>
+        </button>
+        <button data-tab="summary" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">အနှစ်ချုပ် &amp; ဆက်တင်</button>
+      </nav>
+
+      <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl overflow-x-auto no-scrollbar whitespace-nowrap self-start md:self-auto">
+        <button data-period="today" class="period-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition">ဒီနေ့</button>
+        <button data-period="week" class="period-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition">၇ ရက်</button>
+        <button data-period="month" class="period-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition">ဒီလ</button>
+        <button data-period="all" class="period-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition">အားလုံး</button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-1 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium">ဖုန်းရောင်း ဝင်ငွေ</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[var(--success)] shrink-0"></span>
+        </div>
+        <div id="kpiPhoneSales" class="text-base sm:text-xl font-bold tabular-nums text-[var(--success)] truncate">0 ကျပ်</div>
+        <div id="kpiPhoneSalesSub" class="text-xs text-[var(--muted-foreground)] truncate">0 လုံး · အဝယ် 0 ကျပ်</div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-1 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium">ဖုန်းပြင် ဝင်ငွေ</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0"></span>
+        </div>
+        <div id="kpiRepairRev" class="text-base sm:text-xl font-bold tabular-nums text-[var(--primary)] truncate">0 ကျပ်</div>
+        <div id="kpiRepairSub" class="text-xs text-[var(--muted-foreground)] truncate">ပြင်ဆဲ 0 လုံး · ပစ္စည်းဖိုး 0 ကျပ်</div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-1 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium">စုစုပေါင်း အသားတင်အမြတ်</span>
+          <span id="kpiProfitDot" class="w-2.5 h-2.5 rounded-full bg-[var(--success)] shrink-0"></span>
+        </div>
+        <div id="kpiNetProfit" class="text-base sm:text-xl font-bold tabular-nums truncate">0 ကျပ်</div>
+        <div id="kpiProfitBreakdown" class="text-xs text-[var(--muted-foreground)] truncate">ရောင်းအမြတ် + ပြင်လက်ခအမြတ်</div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-1 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-xs text-[var(--muted-foreground)] font-medium">အကြွေးကျန် / လက်ကျန်</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[var(--warning)] shrink-0"></span>
+        </div>
+        <div id="kpiDueTotal" class="text-base sm:text-xl font-bold tabular-nums text-[var(--warning)] truncate">0 ကျပ်</div>
+        <div id="kpiStockSub" class="text-xs text-[var(--muted-foreground)] truncate">ဆိုင်လက်ကျန်ဖုန်း 0 လုံး</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: PHONE TRADES (SALES & PURCHASES) -->
+    <section id="tab-trades" class="space-y-3">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="tradeSearch" type="text" placeholder="မော်ဒယ်၊ IMEI၊ ဖောက်သည်အမည်၊ ဖုန်းနံပါတ် ရှာရန်..." class="w-full h-9 pl-9 pr-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+          <button id="btnToggleTradeFilters" type="button" class="sm:hidden h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-medium shrink-0">စစ်ထုတ်</button>
+        </div>
+
+        <div id="tradeFilterRow" class="hidden sm:flex flex-wrap items-center gap-2">
+          <select id="tradeTypeFilter" class="h-8 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <option value="all">အမျိုးအစား: အားလုံး</option>
+            <option value="sale">ဖုန်းရောင်း</option>
+            <option value="purchase">ဖုန်းဝယ် / အလဲအထပ်</option>
+            <option value="accessory">ဆက်စပ်ပစ္စည်းရောင်း</option>
+          </select>
+          <select id="tradeStatusFilter" class="h-8 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <option value="all">ငွေရှင်း: အားလုံး</option>
+            <option value="paid">ရှင်းပြီး</option>
+            <option value="unpaid">အကြွေးကျန်</option>
+          </select>
+          <span id="tradeCountText" class="text-xs text-[var(--muted-foreground)] ml-auto tabular-nums">0 ခု</span>
+        </div>
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="hidden md:block rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-xs text-[var(--muted-foreground)] bg-[var(--sidebar)]">
+              <th class="py-2.5 px-3 font-semibold">ရက်စွဲ</th>
+              <th class="py-2.5 px-3 font-semibold">အမျိုးအစား</th>
+              <th class="py-2.5 px-3 font-semibold">ဖုန်းမော်ဒယ် / IMEI / အခြေအနေ</th>
+              <th class="py-2.5 px-3 font-semibold">ဖောက်သည် / ဖုန်း</th>
+              <th class="py-2.5 px-3 font-semibold text-right">ဈေးနှုန်း &amp; အမြတ်</th>
+              <th class="py-2.5 px-3 font-semibold">ငွေချေမှု / အာမခံ</th>
+              <th class="py-2.5 px-3 font-semibold text-right">လုပ်ဆောင်ချက်</th>
+            </tr>
+          </thead>
+          <tbody id="tradeTableBody" class="divide-y divide-[var(--border)] text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div id="tradeCardList" class="md:hidden space-y-2.5"></div>
+      <div id="emptyTrades" class="hidden rounded-xl bg-[var(--card)] border border-[var(--border)] py-10 px-4 text-center text-xs text-[var(--muted-foreground)]">
+        ဖုန်းရောင်းဝယ်စာရင်း မရှိသေးပါ။ "ဖုန်းရောင်း / ဝယ်" ခလုတ်ကို နှိပ်၍ စတင်ထည့်သွင်းပါ။
+      </div>
+    </section>
+
+    <!-- TAB 2: PHONE REPAIRS -->
+    <section id="tab-repairs" class="hidden space-y-3">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="repairSearch" type="text" placeholder="Job ID၊ မော်ဒယ်၊ ပြဿနာ၊ ဖောက်သည်အမည်/ဖုန်း ရှာရန်..." class="w-full h-9 pl-9 pr-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+          <select id="repairStatusFilter" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <option value="all">အခြေအနေ: အားလုံး</option>
+            <option value="active">ပြင်ဆင်ဆဲများသာ</option>
+            <option value="checking">စစ်ဆေးနေဆဲ</option>
+            <option value="repairing">ပြင်ဆင်နေဆဲ</option>
+            <option value="waiting_parts">ပစ္စည်းစောင့်နေဆဲ</option>
+            <option value="ready">ပြီးစီးပြီ (လာယူရန်)</option>
+            <option value="delivered">ပြန်ပေးပြီး</option>
+            <option value="cancelled">ပြင်မရ / ပယ်ဖျက်</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="repairList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      <div id="emptyRepairs" class="hidden rounded-xl bg-[var(--card)] border border-[var(--border)] py-10 px-4 text-center text-xs text-[var(--muted-foreground)]">
+        ဖုန်းပြင်စာရင်း မရှိသေးပါ။ "ဖုန်းပြင်လက်ခံ" ခလုတ်ကို နှိပ်၍ စက်လက်ခံမှတ်တမ်း ထည့်သွင်းပါ။
+      </div>
+    </section>
+
+    <!-- TAB 3: PHONE STOCK -->
+    <section id="tab-stock" class="hidden space-y-3">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">ဆိုင်တွင်း ဖုန်းလက်ကျန်စာရင်း (In-Stock Phones)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">ဝယ်ယူထားသော ဖုန်းများမှ မရောင်းရသေးသည့် ဖုန်းများကို အလိုအလျောက် စုစည်းပြသထားပါသည်။</p>
+        </div>
+        <div class="text-right">
+          <div id="stockTotalValue" class="text-sm font-bold tabular-nums text-[var(--primary)]">0 ကျပ်</div>
+          <div class="text-xs text-[var(--muted-foreground)]">လက်ကျန် အရင်းစုစုပေါင်း</div>
+        </div>
+      </div>
+
+      <div id="stockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="emptyStock" class="hidden rounded-xl bg-[var(--card)] border border-[var(--border)] py-10 px-4 text-center text-xs text-[var(--muted-foreground)]">
+        လက်ရှိတွင် မရောင်းရသေးသော ဖုန်းလက်ကျန် မရှိပါ။ "ဖုန်းရောင်း / ဝယ်" မှ ဖုန်းဝယ်စာရင်း ထည့်သွင်းပါက ဤနေရာတွင် အလိုအလျောက် ပေါ်လာပါမည်။
+      </div>
+    </section>
+
+    <!-- TAB 4: SUMMARY, SHOP SETTINGS & EXPORT -->
+    <section id="tab-summary" class="hidden space-y-4">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">နောက်ဆုံး ၇ ရက်အတွင်း ဝင်ငွေ နှိုင်းယှဉ်ဂရပ်</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">ဖုန်းရောင်း ဝင်ငွေ နှင့် ဖုန်းပြင် ဝင်ငွေ</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)]"></span>ဖုန်းရောင်း</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--primary)]"></span>ဖုန်းပြင်</span>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <canvas id="revenueChart" class="w-full" style="height: 220px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Shop Profile for Receipts -->
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">ဆိုင်အချက်အလက် (ဘောက်ချာ/ပြေစာတွင် ဖော်ပြရန်)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">သင့်ဖုန်းဆိုင်အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာကို ထည့်သွင်းသိမ်းဆည်းနိုင်ပါသည်။</p>
+        </div>
+        <form id="shopSettingsForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+          <div>
+            <label for="shopNameInput" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဆိုင်အမည်</label>
+            <input id="shopNameInput" type="text" placeholder="ဥပမာ - ရွှေမြန်မာ Mobile" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label for="shopPhoneInput" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဆိုင်ဖုန်းနံပါတ်</label>
+            <input id="shopPhoneInput" type="text" placeholder="09-..." class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+          <div class="flex gap-2">
+            <input id="shopAddrInput" type="text" placeholder="ဆိုင်လိပ်စာ (မထည့်လည်းရ)" class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+            <button type="submit" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shrink-0">သိမ်းမည်</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Backup & Export -->
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">ဒေတာ Export &amp; ဖုန်း ↔ ကွန်ပျူတာ Backup</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">စာရင်းများကို စက်ထဲတွင် အလိုအလျောက်သိမ်းထားပါသည်။ ဖုန်းနှင့် ကွန်ပျူတာကြား ဒေတာကူးပြောင်းလိုပါက JSON Backup ဖိုင်ဖြင့် အလွယ်တကူ ပြောင်းရွှေ့နိုင်ပါသည်။</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button id="btnExportTradesCsv" type="button" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] text-left space-y-0.5 transition">
+            <div class="text-xs font-semibold">ဖုန်းရောင်းဝယ် Excel (CSV)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">IMEI နှင့် အမြတ်စာရင်း ဒေါင်းလုဒ်</div>
+          </button>
+          <button id="btnExportRepairsCsv" type="button" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] text-left space-y-0.5 transition">
+            <div class="text-xs font-semibold">ဖုန်းပြင်စာရင်း Excel (CSV)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Job ID နှင့် ပြင်ခစာရင်း ဒေါင်းလုဒ်</div>
+          </button>
+          <button id="btnBackupJson" type="button" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] text-left space-y-0.5 transition">
+            <div class="text-xs font-semibold">JSON Backup သိမ်းမည်</div>
+            <div class="text-xs text-[var(--muted-foreground)]">စာရင်းအားလုံး ဖိုင်အဖြစ်သိမ်းရန်</div>
+          </button>
+          <label class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] text-left space-y-0.5 cursor-pointer block transition">
+            <div class="text-xs font-semibold">JSON Backup ပြန်တင်မည်</div>
+            <div class="text-xs text-[var(--muted-foreground)]">သိမ်းထားသော ဖိုင်မှ ပြန်သွင်းရန်</div>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL 1: PHONE TRADE (SALE / PURCHASE / ACCESSORY) -->
+  <div id="tradeModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)] sticky top-0 bg-[var(--card)] z-10">
+        <h2 id="tradeModalTitle" class="text-sm sm:text-base font-bold">ဖုန်းရောင်း / ဝယ် စာရင်းထည့်ရန်</h2>
+        <button id="btnCloseTradeModal" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--secondary)] flex items-center justify-center text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <form id="tradeForm" class="p-4 space-y-3">
+        <input type="hidden" id="tradeId" />
+        <input type="hidden" id="tradeLinkedStockId" />
+
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <button type="button" data-ttype="sale" class="ttype-btn py-2 rounded-lg text-xs font-bold transition">ဖုန်းရောင်း</button>
+          <button type="button" data-ttype="purchase" class="ttype-btn py-2 rounded-lg text-xs font-bold transition">ဖုန်းဝယ်</button>
+          <button type="button" data-ttype="accessory" class="ttype-btn py-2 rounded-lg text-xs font-bold transition">ဆက်စပ်ပစ္စည်း</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="tradeDate" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ရက်စွဲ *</label>
+            <input id="tradeDate" type="date" required class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label for="tradeBrand" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Brand</label>
+            <select id="tradeBrand" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm">
+              <option value="iPhone">iPhone</option>
+              <option value="Samsung">Samsung</option>
+              <option value="Xiaomi / Redmi">Xiaomi / Redmi</option>
+              <option value="Oppo">Oppo</option>
+              <option value="Vivo">Vivo</option>
+              <option value="Realme">Realme</option>
+              <option value="Honor / Huawei">Honor / Huawei</option>
+              <option value="Google Pixel">Google Pixel</option>
+              <option value="ဆက်စပ်ပစ္စည်း">ဆက်စပ်ပစ္စည်း</option>
+              <option value="အခြား">အခြား</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="tradeModel" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဖုန်းမော်ဒယ် / ပစ္စည်းအမည် *</label>
+          <input id="tradeModel" type="text" required placeholder="ဥပမာ - iPhone 14 Pro Max 256GB / Type-C Cable" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="tradeImei" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">IMEI / Serial No.</label>
+            <input id="tradeImei" type="text" placeholder="ဥပမာ - 359201..." class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm font-mono" />
+          </div>
+          <div>
+            <label for="tradeCondition" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">အခြေအနေ / Storage</label>
+            <input id="tradeCondition" type="text" placeholder="ဥပမာ - Second 95% / 256GB" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div id="tradeCostWrap">
+            <label for="tradeCost" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">အရင်းဈေး (Cost)</label>
+            <input id="tradeCost" type="number" min="0" step="any" placeholder="0" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums" />
+          </div>
+          <div id="tradePriceWrap">
+            <label for="tradePrice" id="tradePriceLabel" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ရောင်းဈေး *</label>
+            <input id="tradePrice" type="number" min="0" step="any" required placeholder="0" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="tradeParty" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဖောက်သည် / ရောင်းသူအမည်</label>
+            <input id="tradeParty" type="text" placeholder="ဥပမာ - ကိုအောင်" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label for="tradePhone" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဖုန်းနံပါတ်</label>
+            <input id="tradePhone" type="tel" placeholder="09-..." class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="tradePayment" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ငွေချေမှု</label>
+            <select id="tradePayment" class="w-full h-9 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+              <option value="ငွေသား">ငွေသား</option>
+              <option value="KBZPay">KBZPay</option>
+              <option value="WavePay">WavePay</option>
+              <option value="AYA Pay">AYA Pay</option>
+              <option value="ဘဏ်လွှဲ">ဘဏ်လွှဲ</option>
+              <option value="အကြွေး/အရစ်ကျ">အကြွေး/အရစ်ကျ</option>
+            </select>
+          </div>
+          <div>
+            <label for="tradeStatus" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">အခြေအနေ</label>
+            <select id="tradeStatus" class="w-full h-9 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+              <option value="paid">ရှင်းပြီး</option>
+              <option value="unpaid">အကြွေးကျန်</option>
+            </select>
+          </div>
+          <div>
+            <label for="tradeWarranty" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">အာမခံ</label>
+            <select id="tradeWarranty" class="w-full h-9 px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+              <option value="၇ ရက် စစ်ဆေးအာမခံ">၇ ရက်</option>
+              <option value="၁ လ အာမခံ">၁ လ</option>
+              <option value="၃ လ အာမခံ">၃ လ</option>
+              <option value="၁ နှစ် အာမခံ">၁ နှစ်</option>
+              <option value="မရှိပါ">မရှိပါ</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tradePaidWrap" class="hidden">
+          <label for="tradePaidAmount" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ပေးချေပြီးငွေ (စရန်/အရစ်ကျ)</label>
+          <input id="tradePaidAmount" type="number" min="0" step="any" value="0" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums" />
+        </div>
+
+        <div>
+          <label for="tradeNote" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">မှတ်ချက်</label>
+          <input id="tradeNote" type="text" placeholder="ဥပမာ - ဘူးအစုံ၊ အလဲအထပ်..." class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" id="btnCancelTradeModal" class="h-9 px-4 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">မလုပ်တော့ပါ</button>
+          <button type="submit" class="h-9 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold">သိမ်းဆည်းမည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PHONE REPAIR JOB -->
+  <div id="repairModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)] sticky top-0 bg-[var(--card)] z-10">
+        <h2 id="repairModalTitle" class="text-sm sm:text-base font-bold">ဖုန်းပြင် စက်လက်ခံမှတ်တမ်း</h2>
+        <button id="btnCloseRepairModal" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--secondary)] flex items-center justify-center text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <form id="repairForm" class="p-4 space-y-3">
+        <input type="hidden" id="repairId" />
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="repairDate" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">လက်ခံရက်စွဲ *</label>
+            <input id="repairDate" type="date" required class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label for="repairStatus" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ပြင်ဆင်မှုအခြေအနေ</label>
+            <select id="repairStatus" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm">
+              <option value="checking">စစ်ဆေးနေဆဲ</option>
+              <option value="repairing">ပြင်ဆင်နေဆဲ</option>
+              <option value="waiting_parts">ပစ္စည်းစောင့်နေဆဲ</option>
+              <option value="ready">ပြီးစီးပြီ (လာယူရန်)</option>
+              <option value="delivered">ပြန်ပေးပြီး</option>
+              <option value="cancelled">ပြင်မရ / ပယ်ဖျက်</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="repairCustomer" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဖောက်သည်အမည် *</label>
+            <input id="repairCustomer" type="text" required placeholder="ဥပမာ - မသီတာ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label for="repairPhone" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဖုန်းနံပါတ် *</label>
+            <input id="repairPhone" type="tel" required placeholder="09-..." class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="repairModel" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဖုန်းမော်ဒယ် *</label>
+            <input id="repairModel" type="text" required placeholder="ဥပမာ - iPhone 13 / Redmi Note 12" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+          <div>
+            <label for="repairImei" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">IMEI / Lock မှတ်ချက်</label>
+            <input id="repairImei" type="text" placeholder="IMEI သို့မဟုတ် Pattern/PIN" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="repairIssueType" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ပြဿနာအမျိုးအစား</label>
+            <select id="repairIssueType" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm">
+              <option value="မှန်ကွဲ / LCD လဲ">မှန်ကွဲ / LCD လဲ</option>
+              <option value="ဘက်ထရီလဲ">ဘက်ထရီလဲ</option>
+              <option value="အားမဝင် / Charging Port">အားမဝင် / Charging Port</option>
+              <option value="ရေဝင် / Motherboard">ရေဝင် / Motherboard</option>
+              <option value="Software / Account Unlock">Software / Account Unlock</option>
+              <option value="Speaker / Mic / Camera">Speaker / Mic / Camera</option>
+              <option value="အခြားပြင်ဆင်မှု">အခြားပြင်ဆင်မှု</option>
+            </select>
+          </div>
+          <div>
+            <label for="repairTechnician" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ပြင်ဆင်သူ / Technician</label>
+            <input id="repairTechnician" type="text" placeholder="ဥပမာ - ကိုထက်" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="repairIssueDetail" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">အသေးစိတ် ပြဿနာ / မှတ်ချက်</label>
+          <input id="repairIssueDetail" type="text" placeholder="ဥပမာ - မှန်အပေါ်ပိုင်း Touch မမိ၊ SIM tray ပါ" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="repairPartsCost" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">အပိုပစ္စည်းဖိုး</label>
+            <input id="repairPartsCost" type="number" min="0" step="any" value="0" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums" />
+          </div>
+          <div>
+            <label for="repairCharge" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ကျသင့်ငွေ *</label>
+            <input id="repairCharge" type="number" min="0" step="any" required placeholder="0" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm font-bold tabular-nums" />
+          </div>
+          <div>
+            <label for="repairDeposit" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ပေးပြီး/စရန်</label>
+            <input id="repairDeposit" type="number" min="0" step="any" value="0" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 flex items-center justify-between text-xs">
+          <span class="text-[var(--muted-foreground)]">ခန့်မှန်း လက်ခအမြတ်: <strong id="repairProfitPreview" class="text-[var(--success)] tabular-nums">0</strong></span>
+          <span class="text-[var(--muted-foreground)]">ကျန်ငွေ: <strong id="repairBalancePreview" class="text-[var(--warning)] tabular-nums">0</strong></span>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" id="btnCancelRepairModal" class="h-9 px-4 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">မလုပ်တော့ပါ</button>
+          <button type="submit" class="h-9 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold">သိမ်းဆည်းမည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PRINTABLE RECEIPT / JOB SLIP -->
+  <div id="receiptModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full max-w-md rounded-2xl overflow-hidden shadow-xl">
+      <div id="receiptPrintArea" class="p-5 space-y-3 text-xs sm:text-sm"></div>
+      <div class="px-4 py-3 border-t border-[var(--border)] flex items-center justify-end gap-2 bg-[var(--sidebar)]">
+        <button id="btnCloseReceipt" type="button" class="h-9 px-3.5 rounded-lg border border-[var(--border)] text-xs font-medium">ပိတ်မည်</button>
+        <button id="btnPrintReceipt" type="button" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Print ထုတ်မည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-xl">
+      <h3 id="confirmTitle" class="text-sm font-bold">အတည်ပြုပါ</h3>
+      <p id="confirmMessage" class="text-xs text-[var(--muted-foreground)]"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancel" type="button" class="h-9 px-3.5 rounded-lg border border-[var(--border)] text-xs font-medium">မဖျက်ပါ</button>
+        <button id="confirmOk" type="button" class="h-9 px-4 rounded-lg bg-[var(--error)] text-[var(--primary-foreground)] text-xs font-semibold">ဖျက်မည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs font-semibold"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'mm_phone_shop_ledger_v1';
+      const CURRENCIES = {
+        MMK: { symbol: 'ကျပ်', prefix: false },
+        THB: { symbol: '฿', prefix: true },
+        USD: { symbol: '$', prefix: true }
+      };
+
+      const REPAIR_STATUS_META = {
+        checking: { label: 'စစ်ဆေးနေဆဲ', color: 'text-[var(--muted-foreground)]' },
+        repairing: { label: 'ပြင်ဆင်နေဆဲ', color: 'text-[var(--primary)]' },
+        waiting_parts: { label: 'ပစ္စည်းစောင့်နေဆဲ', color: 'text-[var(--warning)]' },
+        ready: { label: 'ပြီးစီးပြီ (လာယူရန်)', color: 'text-[var(--success)]' },
+        delivered: { label: 'ပြန်ပေးပြီး', color: 'text-[var(--success)]' },
+        cancelled: { label: 'ပြင်မရ / ပယ်ဖျက်', color: 'text-[var(--error)]' }
+      };
+
+      function todayStr(offset = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offset);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      const SAMPLE_STATE = {
+        currency: 'MMK',
+        shop: { name: 'ဖုန်းရောင်းဝယ် & ဖုန်းပြင် စာရင်း', phone: '', address: '' },
+        trades: [
+          { id: 'tr-1', type: 'sale', date: todayStr(0), brand: 'iPhone', model: 'iPhone 14 Pro 256GB (Deep Purple)', imei: '358421094812345', condition: 'Second 92% BH', cost: 2650000, price: 2880000, party: 'ကိုမင်းခန့်', phone: '09-791234567', payment: 'KBZPay', status: 'paid', paidAmount: 2880000, warranty: '၁ လ အာမခံ', note: 'Original ကြိုးပါ', isSample: true },
+          { id: 'tr-2', type: 'purchase', date: todayStr(0), brand: 'Samsung', model: 'Galaxy S23 Ultra 256GB', imei: '354129880123991', condition: 'Second 96% Clean', cost: 1950000, price: 1950000, party: 'ကိုသက်နိုင်', phone: '09-421009887', payment: 'ငွေသား', status: 'paid', paidAmount: 1950000, warranty: 'မရှိပါ', note: 'ဘူးအစုံ ဝယ်ယူ', sold: false, isSample: true },
+          { id: 'tr-3', type: 'purchase', date: todayStr(-1), brand: 'iPhone', model: 'iPhone 13 128GB (Starlight)', imei: '356991002384112', condition: 'Second 88% BH', cost: 1480000, price: 1480000, party: 'မအေးမြတ်', phone: '09-250998112', payment: 'WavePay', status: 'paid', paidAmount: 1480000, warranty: 'မရှိပါ', note: 'အလဲအထပ်ဝင်', sold: false, isSample: true },
+          { id: 'tr-4', type: 'sale', date: todayStr(-1), brand: 'Xiaomi / Redmi', model: 'Redmi Note 13 Pro 256GB', imei: '865219051298443', condition: 'Brand New Seal', cost: 820000, price: 910000, party: 'ဒေါ်စန်းစန်း', phone: '09-965544112', payment: 'အကြွေး/အရစ်ကျ', status: 'unpaid', paidAmount: 600000, warranty: '၁ နှစ် အာမခံ', note: 'ကျန်ငွေ လကုန်ရှင်းမည်', isSample: true },
+          { id: 'tr-5', type: 'accessory', date: todayStr(-2), brand: 'ဆက်စပ်ပစ္စည်း', model: '20W Fast Charger + Tempered Glass', imei: '', condition: 'New', cost: 22000, price: 42000, party: 'ဆိုင်လာဝယ်', phone: '', payment: 'ငွေသား', status: 'paid', paidAmount: 42000, warranty: '၇ ရက် စစ်ဆေးအာမခံ', note: '', isSample: true }
+        ],
+        repairs: [
+          { id: 'RP-1001', date: todayStr(0), status: 'repairing', customer: 'မစုမွန်', phone: '09-778899112', model: 'iPhone 13 Pro', imei: '351092... / PIN: 1234', issueType: 'မှန်ကွဲ / LCD လဲ', issueDetail: 'OLED မှန်အသစ်လဲရန် (True Tone ကူးမည်)', technician: 'ကိုထက်', partsCost: 195000, charge: 280000, deposit: 100000, isSample: true },
+          { id: 'RP-1002', date: todayStr(0), status: 'ready', customer: 'ဦးကျော်ဇေယျ', phone: '09-450112233', model: 'Samsung A54', imei: '357812...', issueType: 'အားမဝင် / Charging Port', issueDetail: 'Charging Board လဲပြီး အားဝင်စစ်ပြီး', technician: 'ကိုထက်', partsCost: 18000, charge: 45000, deposit: 0, isSample: true },
+          { id: 'RP-1003', date: todayStr(-1), status: 'delivered', customer: 'ကိုနေလင်း', phone: '09-971234009', model: 'iPhone 11', imei: '356110...', issueType: 'ဘက်ထရီလဲ', issueDetail: 'Battery 100% အသစ်လဲပြီး', technician: 'ကိုဇင်', partsCost: 38000, charge: 75000, deposit: 75000, isSample: true },
+          { id: 'RP-1004', date: todayStr(-2), status: 'waiting_parts', customer: 'မနှင်းဝေ', phone: '09-765001234', model: 'Vivo V27', imei: '869102...', issueType: 'ရေဝင် / Motherboard', issueDetail: 'IC မှာထားဆဲ', technician: 'ကိုဇင်', partsCost: 45000, charge: 110000, deposit: 30000, isSample: true }
+        ]
+      };
+
+      let state = { currency: 'MMK', shop: { name: '', phone: '', address: '' }, trades: [], repairs: [] };
+      let activeTab = 'trades';
+      let activePeriod = 'month';
+      let currentTradeType = 'sale';
+      let pendingConfirm = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.trades) && Array.isArray(parsed.repairs)) {
+              parsed.shop = parsed.shop || { name: 'ဖုန်းရောင်းဝယ် & ဖုန်းပြင် စာရင်း', phone: '', address: '' };
+              return parsed;
+            }
+          }
+        } catch (_) {}
+        return JSON.parse(JSON.stringify(SAMPLE_STATE));
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
+      function updateThemeIcon() {
+        const isDark = document.documentElement.classList.contains('dark');
+        document.getElementById('btnThemeToggle').textContent = isDark ? '☀️' : '🌙';
+      }
+
+      function fmt(n) {
+        const val = Number(n) || 0;
+        const abs = Math.abs(Math.round(val)).toLocaleString('en-US');
+        const sign = val < 0 ? '-' : '';
+        const cfg = CURRENCIES[state.currency] || CURRENCIES.MMK;
+        return cfg.prefix ? `${sign}${cfg.symbol}${abs}` : `${sign}${abs} ${cfg.symbol}`;
+      }
+
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.add('hidden'), 2500);
+      }
+
+      function inPeriod(dateStr) {
+        if (!dateStr || activePeriod === 'all') return true;
+        const today = todayStr(0);
+        if (activePeriod === 'today') return dateStr === today;
+        if (activePeriod === 'week') return dateStr >= todayStr(-6) && dateStr <= today;
+        if (activePeriod === 'month') return dateStr.startsWith(today.slice(0, 7));
+        return true;
+      }
+
+      function tradeDue(t) {
+        if (t.status === 'paid') return 0;
+        return Math.max(0, (Number(t.price) || 0) - (Number(t.paidAmount) || 0));
+      }
+
+      function repairDue(r) {
+        if (r.status === 'cancelled') return 0;
+        return Math.max(0, (Number(r.charge) || 0) - (Number(r.deposit) || 0));
+      }
+
+      function getStockPhones() {
+        return state.trades.filter(t => t.type === 'purchase' && !t.sold);
+      }
+
+      function renderAll() {
+        const shop = state.shop || {};
+        document.getElementById('headerShopName').textContent = shop.name || 'ဖုန်းရောင်းဝယ် & ဖုန်းပြင် စာရင်း';
+        document.getElementById('shopNameInput').value = shop.name || '';
+        document.getElementById('shopPhoneInput').value = shop.phone || '';
+        document.getElementById('shopAddrInput').value = shop.address || '';
+
+        const hasSample = state.trades.some(t => t.isSample) || state.repairs.some(r => r.isSample);
+        document.getElementById('sampleBanner').classList.toggle('hidden', !hasSample);
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === activeTab;
+          btn.className = isAct
+            ? 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition inline-flex items-center gap-1.5'
+            : 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition inline-flex items-center gap-1.5';
+        });
+        ['trades', 'repairs', 'stock', 'summary'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', activeTab !== t);
+        });
+
+        document.querySelectorAll('.period-btn').forEach(btn => {
+          const isAct = btn.dataset.period === activePeriod;
+          btn.className = isAct
+            ? 'period-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] transition'
+            : 'period-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+        });
+
+        renderKPIs();
+        renderTrades();
+        renderRepairs();
+        renderStock();
+        if (activeTab === 'summary') drawChart();
+      }
+
+      function renderKPIs() {
+        const pTrades = state.trades.filter(t => inPeriod(t.date));
+        const pRepairs = state.repairs.filter(r => inPeriod(r.date) && r.status !== 'cancelled');
+
+        let salesRev = 0, salesCount = 0, salesProfit = 0, buyTotal = 0;
+        pTrades.forEach(t => {
+          if (t.type === 'sale' || t.type === 'accessory') {
+            salesRev += Number(t.price) || 0;
+            salesCount++;
+            salesProfit += (Number(t.price) || 0) - (Number(t.cost) || 0);
+          } else if (t.type === 'purchase') {
+            buyTotal += Number(t.price) || 0;
+          }
+        });
+
+        let repairRev = 0, repairParts = 0, repairProfit = 0;
+        pRepairs.forEach(r => {
+          repairRev += Number(r.charge) || 0;
+          repairParts += Number(r.partsCost) || 0;
+          repairProfit += (Number(r.charge) || 0) - (Number(r.partsCost) || 0);
+        });
+
+        const totalProfit = salesProfit + repairProfit;
+        const activeRepairs = state.repairs.filter(r => !['delivered', 'cancelled'].includes(r.status)).length;
+        const stockPhones = getStockPhones();
+
+        let totalDue = 0;
+        state.trades.forEach(t => { if (t.type !== 'purchase') totalDue += tradeDue(t); });
+        state.repairs.forEach(r => { totalDue += repairDue(r); });
+
+        document.getElementById('kpiPhoneSales').textContent = fmt(salesRev);
+        document.getElementById('kpiPhoneSalesSub').textContent = `${salesCount} ခု · ဖုန်းဝယ် ${fmt(buyTotal)}`;
+        document.getElementById('kpiRepairRev').textContent = fmt(repairRev);
+        document.getElementById('kpiRepairSub').textContent = `ပြင်ဆဲ ${activeRepairs} လုံး · ပစ္စည်းဖိုး ${fmt(repairParts)}`;
+
+        const profEl = document.getElementById('kpiNetProfit');
+        profEl.textContent = (totalProfit > 0 ? '+' : '') + fmt(totalProfit);
+        profEl.className = `text-base sm:text-xl font-bold tabular-nums truncate ${totalProfit >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}`;
+        document.getElementById('kpiProfitDot').className = `w-2.5 h-2.5 rounded-full shrink-0 ${totalProfit >= 0 ? 'bg-[var(--success)]' : 'bg-[var(--error)]'}`;
+        document.getElementById('kpiProfitBreakdown').textContent = `ရောင်း ${fmt(salesProfit)} · ပြင် ${fmt(repairProfit)}`;
+
+        document.getElementById('kpiDueTotal').textContent = fmt(totalDue);
+        document.getElementById('kpiStockSub').textContent = `ဆိုင်လက်ကျန်ဖုန်း ${stockPhones.length} လုံး`;
+
+        const repBadge = document.getElementById('activeRepairBadge');
+        repBadge.textContent = String(activeRepairs);
+        repBadge.classList.toggle('hidden', activeRepairs === 0);
+
+        const stBadge = document.getElementById('stockBadge');
+        stBadge.textContent = String(stockPhones.length);
+        stBadge.classList.toggle('hidden', stockPhones.length === 0);
+      }
+
+      function renderTrades() {
+        const q = (document.getElementById('tradeSearch').value || '').trim().toLowerCase();
+        const tf = document.getElementById('tradeTypeFilter').value;
+        const sf = document.getElementById('tradeStatusFilter').value;
+
+        const list = state.trades
+          .filter(t => inPeriod(t.date))
+          .filter(t => {
+            if (tf !== 'all' && t.type !== tf) return false;
+            if (sf !== 'all' && t.status !== sf) return false;
+            if (q && !`${t.brand} ${t.model} ${t.imei} ${t.party} ${t.phone} ${t.note}`.toLowerCase().includes(q)) return false;
+            return true;
+          })
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+
+        document.getElementById('tradeCountText').textContent = `${list.length} ခု`;
+        const tbody = document.getElementById('tradeTableBody');
+        const cards = document.getElementById('tradeCardList');
+        const empty = document.getElementById('emptyTrades');
+
+        if (!list.length) {
+          tbody.innerHTML = '';
+          cards.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        const typeLabel = (t) => t === 'sale' ? 'ဖုန်းရောင်း' : (t === 'purchase' ? 'ဖုန်းဝယ်' : 'ဆက်စပ်ပစ္စည်း');
+
+        tbody.innerHTML = list.map(t => {
+          const isIn = t.type !== 'purchase';
+          const profit = isIn ? (Number(t.price) || 0) - (Number(t.cost) || 0) : 0;
+          const due = tradeDue(t);
+          return `
+            <tr class="hover:bg-[var(--secondary)]/40 transition">
+              <td class="py-3 px-3 whitespace-nowrap text-xs tabular-nums text-[var(--muted-foreground)]">${esc(t.date)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="text-xs font-bold ${isIn ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${typeLabel(t.type)}</span>
+                ${t.type === 'purchase' ? `<div class="text-xs text-[var(--muted-foreground)]">${t.sold ? 'ရောင်းပြီး' : 'လက်ကျန်ရှိ'}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 min-w-[200px]">
+                <div class="font-semibold">${esc(t.model)}</div>
+                <div class="text-xs text-[var(--muted-foreground)] font-mono">${t.imei ? 'IMEI: ' + esc(t.imei) : ''}${t.condition ? (t.imei ? ' · ' : '') + esc(t.condition) : ''}</div>
+              </td>
+              <td class="py-3 px-3 text-xs">
+                <div>${esc(t.party || '—')}</div>
+                ${t.phone ? `<div class="text-[var(--muted-foreground)] tabular-nums">${esc(t.phone)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <div class="font-bold tabular-nums ${isIn ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${isIn ? '+' : '-'}${fmt(t.price)}</div>
+                ${isIn && t.cost > 0 ? `<div class="text-xs tabular-nums text-[var(--muted-foreground)]">မြတ် ${fmt(profit)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap text-xs">
+                <div>${esc(t.payment)} · ${due === 0 ? '<span class="text-[var(--success)]">ရှင်းပြီး</span>' : `<span class="text-[var(--warning)] font-semibold">ကျန် ${fmt(due)}</span>`}</div>
+                ${t.warranty && t.warranty !== 'မရှိပါ' ? `<div class="text-[var(--muted-foreground)]">${esc(t.warranty)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  ${due > 0 ? `<button data-settle-trade="${t.id}" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-xs font-semibold text-[var(--success)]">ရှင်းပြီး</button>` : ''}
+                  <button data-receipt-trade="${t.id}" class="px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-xs">ဘောက်ချာ</button>
+                  <button data-edit-trade="${t.id}" class="px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-xs">ပြင်</button>
+                  <button data-del-trade="${t.id}" class="px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-xs text-[var(--error)]">ဖျက်</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        cards.innerHTML = list.map(t => {
+          const isIn = t.type !== 'purchase';
+          const profit = isIn ? (Number(t.price) || 0) - (Number(t.cost) || 0) : 0;
+          const due = tradeDue(t);
+          return `
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="font-bold ${isIn ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${typeLabel(t.type)}</span>
+                    <span class="text-[var(--muted-foreground)] tabular-nums">${esc(t.date)}</span>
+                  </div>
+                  <div class="text-sm font-semibold mt-0.5">${esc(t.model)}</div>
+                  ${t.imei ? `<div class="text-xs font-mono text-[var(--muted-foreground)]">IMEI: ${esc(t.imei)}</div>` : ''}
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-sm font-bold tabular-nums ${isIn ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${isIn ? '+' : '-'}${fmt(t.price)}</div>
+                  ${isIn && t.cost > 0 ? `<div class="text-xs tabular-nums text-[var(--muted-foreground)]">မြတ် ${fmt(profit)}</div>` : ''}
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                ${t.condition ? `<span>${esc(t.condition)}</span>` : ''}
+                ${t.party ? `<span>· ${esc(t.party)} ${t.phone ? '(' + esc(t.phone) + ')' : ''}</span>` : ''}
+                <span>· ${esc(t.payment)}</span>
+                ${due === 0 ? `<span class="text-[var(--success)]">· ရှင်းပြီး</span>` : `<span class="text-[var(--warning)] font-semibold">· ကျန် ${fmt(due)}</span>`}
+              </div>
+              <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-[var(--border)]">
+                ${due > 0 ? `<button data-settle-trade="${t.id}" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-xs font-semibold text-[var(--success)]">ရှင်းပြီး</button>` : ''}
+                <button data-receipt-trade="${t.id}" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs">ဘောက်ချာ</button>
+                <button data-edit-trade="${t.id}" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs">ပြင်</button>
+                <button data-del-trade="${t.id}" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs text-[var(--error)]">ဖျက်</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderRepairs() {
+        const q = (document.getElementById('repairSearch').value || '').trim().toLowerCase();
+        const sf = document.getElementById('repairStatusFilter').value;
+
+        const list = state.repairs
+          .filter(r => inPeriod(r.date) || !['delivered', 'cancelled'].includes(r.status))
+          .filter(r => {
+            if (sf === 'active' && ['delivered', 'cancelled'].includes(r.status)) return false;
+            if (sf !== 'all' && sf !== 'active' && r.status !== sf) return false;
+            if (q && !`${r.id} ${r.model} ${r.customer} ${r.phone} ${r.issueType} ${r.issueDetail} ${r.imei}`.toLowerCase().includes(q)) return false;
+            return true;
+          })
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+
+        const container = document.getElementById('repairList');
+        const empty = document.getElementById('emptyRepairs');
+        if (!list.length) {
+          container.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        container.innerHTML = list.map(r => {
+          const st = REPAIR_STATUS_META[r.status] || REPAIR_STATUS_META.checking;
+          const profit = (Number(r.charge) || 0) - (Number(r.partsCost) || 0);
+          const due = repairDue(r);
+          return `
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-2.5 flex flex-col justify-between">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[var(--secondary)]">${esc(r.id)}</span>
+                      <span class="text-xs font-bold ${st.color}">${st.label}</span>
+                    </div>
+                    <h3 class="text-sm font-bold mt-1">${esc(r.model)}</h3>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-sm font-bold tabular-nums text-[var(--primary)]">${fmt(r.charge)}</div>
+                    <div class="text-xs tabular-nums text-[var(--success)]">မြတ် ${fmt(profit)}</div>
+                  </div>
+                </div>
+
+                <div class="text-xs space-y-1 bg-[var(--background)] rounded-lg p-2.5 border border-[var(--border)]">
+                  <div><strong>ပြဿနာ:</strong> ${esc(r.issueType)}${r.issueDetail ? ' — ' + esc(r.issueDetail) : ''}</div>
+                  <div class="text-[var(--muted-foreground)]"><strong>ဖောက်သည်:</strong> ${esc(r.customer)} (${esc(r.phone)}) · ${esc(r.date)}</div>
+                  ${r.imei ? `<div class="text-[var(--muted-foreground)] font-mono">IMEI/Lock: ${esc(r.imei)}</div>` : ''}
+                  ${r.technician ? `<div class="text-[var(--muted-foreground)]">ပြင်ဆင်သူ: ${esc(r.technician)} · ပစ္စည်းဖိုး ${fmt(r.partsCost)}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                <div class="text-xs tabular-nums">
+                  ${due === 0
+                    ? `<span class="text-[var(--success)] font-semibold">ငွေအပြည့်ရှင်းပြီး</span>`
+                    : `<span class="text-[var(--warning)] font-semibold">ကျန်ငွေ: ${fmt(due)}</span>`}
+                </div>
+                <div class="flex flex-wrap items-center gap-1">
+                  ${r.status !== 'ready' && r.status !== 'delivered' && r.status !== 'cancelled'
+                    ? `<button data-repair-ready="${r.id}" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-xs font-semibold text-[var(--primary)]">ပြီးစီးပြီ</button>` : ''}
+                  ${r.status !== 'delivered' && r.status !== 'cancelled'
+                    ? `<button data-repair-deliver="${r.id}" class="px-2 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">ပြန်ပေး &amp; ရှင်း</button>` : ''}
+                  <button data-receipt-repair="${r.id}" class="px-2 py-1 rounded-md border border-[var(--border)] text-xs">ပြေစာ</button>
+                  <button data-edit-repair="${r.id}" class="px-2 py-1 rounded-md border border-[var(--border)] text-xs">ပြင်</button>
+                  <button data-del-repair="${r.id}" class="px-2 py-1 rounded-md border border-[var(--border)] text-xs text-[var(--error)]">ဖျက်</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderStock() {
+        const stock = getStockPhones();
+        const totalVal = stock.reduce((s, t) => s + (Number(t.price) || 0), 0);
+        document.getElementById('stockTotalValue').textContent = fmt(totalVal);
+
+        const grid = document.getElementById('stockGrid');
+        const empty = document.getElementById('emptyStock');
+        if (!stock.length) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = stock.map(t => `
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span class="font-semibold">${esc(t.brand)}</span>
+                <span class="tabular-nums">${esc(t.date)}</span>
+              </div>
+              <div class="text-sm font-bold">${esc(t.model)}</div>
+              ${t.imei ? `<div class="text-xs font-mono text-[var(--muted-foreground)]">IMEI: ${esc(t.imei)}</div>` : ''}
+              ${t.condition ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(t.condition)}</div>` : ''}
+              ${t.note ? `<div class="text-xs text-[var(--muted-foreground)]">${esc(t.note)}</div>` : ''}
+            </div>
+            <div class="flex items-center justify-between pt-2.5 border-t border-[var(--border)]">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">ဝယ်ရင်းဈေး</div>
+                <div class="text-sm font-bold tabular-nums">${fmt(t.price)}</div>
+              </div>
+              <button data-sell-stock="${t.id}" class="h-8 px-3 rounded-lg bg-[var(--success)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">
+                ရောင်းမည် →
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function drawChart() {
+        const canvas = document.getElementById('revenueChart');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(320, rect.width || 600);
+        const height = 220;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const st = getComputedStyle(document.documentElement);
+        const fg = st.getPropertyValue('--foreground').trim() || '#0f172a';
+        const muted = st.getPropertyValue('--muted-foreground').trim() || '#64748b';
+        const border = st.getPropertyValue('--border').trim() || '#e2e8f0';
+        const success = st.getPropertyValue('--success').trim() || '#16a34a';
+        const primary = st.getPropertyValue('--primary').trim() || '#2563eb';
+
+        ctx.clearRect(0, 0, width, height);
+
+        const days = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = todayStr(-i);
+          let sale = 0, rep = 0;
+          state.trades.forEach(t => { if (t.date === d && t.type !== 'purchase') sale += Number(t.price) || 0; });
+          state.repairs.forEach(r => { if (r.date === d && r.status !== 'cancelled') rep += Number(r.charge) || 0; });
+          days.push({ label: d.slice(5), sale, rep });
+        }
+
+        const maxVal = Math.max(10000, ...days.map(d => Math.max(d.sale, d.rep)));
+        const padL = 56, padR = 14, padT = 18, padB = 30;
+        const cW = width - padL - padR, cH = height - padT - padB;
+
+        ctx.strokeStyle = border;
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = muted;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i <= 3; i++) {
+          const y = padT + cH - (cH * i) / 3;
+          const v = Math.round((maxVal * i) / 3);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(width - padR, y);
+          ctx.stroke();
+          const txt = v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? Math.round(v / 1000) + 'k' : String(v);
+          ctx.fillText(txt, padL - 8, y);
+        }
+
+        const gW = cW / days.length;
+        const bW = Math.min(20, Math.max(8, gW * 0.28));
+        days.forEach((d, idx) => {
+          const cx = padL + idx * gW + gW / 2;
+          const sH = (d.sale / maxVal) * cH;
+          ctx.fillStyle = success;
+          ctx.beginPath();
+          ctx.roundRect(cx - bW - 2, padT + cH - sH, bW, Math.max(0, sH), [4, 4, 0, 0]);
+          ctx.fill();
+
+          const rH = (d.rep / maxVal) * cH;
+          ctx.fillStyle = primary;
+          ctx.beginPath();
+          ctx.roundRect(cx + 2, padT + cH - rH, bW, Math.max(0, rH), [4, 4, 0, 0]);
+          ctx.fill();
+
+          ctx.fillStyle = fg;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(d.label, cx, padT + cH + 8);
+        });
+      }
+
+      function setTradeType(t) {
+        currentTradeType = t;
+        document.querySelectorAll('.ttype-btn').forEach(btn => {
+          const active = btn.dataset.ttype === t;
+          const col = t === 'purchase' ? 'bg-[var(--error)]' : 'bg-[var(--success)]';
+          btn.className = active
+            ? `ttype-btn py-2 rounded-lg text-xs font-bold ${col} text-[var(--primary-foreground)] transition`
+            : 'ttype-btn py-2 rounded-lg text-xs font-bold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+        });
+        const isPurchase = t === 'purchase';
+        document.getElementById('tradeCostWrap').classList.toggle('hidden', isPurchase);
+        document.getElementById('tradePriceLabel').textContent = isPurchase ? 'ဝယ်ယူသည့်ဈေး *' : 'ရောင်းဈေး *';
+        if (t === 'accessory') document.getElementById('tradeBrand').value = 'ဆက်စပ်ပစ္စည်း';
+      }
+
+      function openTradeModal(existing = null, fromStock = null) {
+        document.getElementById('tradeModal').classList.remove('hidden');
+        document.getElementById('tradeForm').reset();
+        document.getElementById('tradeLinkedStockId').value = '';
+
+        if (fromStock) {
+          document.getElementById('tradeModalTitle').textContent = 'လက်ကျန်ဖုန်း ရောင်းချရန်';
+          document.getElementById('tradeId').value = '';
+          document.getElementById('tradeLinkedStockId').value = fromStock.id;
+          setTradeType('sale');
+          document.getElementById('tradeDate').value = todayStr(0);
+          document.getElementById('tradeBrand').value = fromStock.brand || 'iPhone';
+          document.getElementById('tradeModel').value = fromStock.model || '';
+          document.getElementById('tradeImei').value = fromStock.imei || '';
+          document.getElementById('tradeCondition').value = fromStock.condition || '';
+          document.getElementById('tradeCost').value = fromStock.price || 0;
+          document.getElementById('tradePrice').value = '';
+          document.getElementById('tradeStatus').value = 'paid';
+        } else if (existing) {
+          document.getElementById('tradeModalTitle').textContent = 'ဖုန်းစာရင်း ပြင်ဆင်ရန်';
+          document.getElementById('tradeId').value = existing.id;
+          setTradeType(existing.type);
+          document.getElementById('tradeDate').value = existing.date || todayStr(0);
+          document.getElementById('tradeBrand').value = existing.brand || 'iPhone';
+          document.getElementById('tradeModel').value = existing.model || '';
+          document.getElementById('tradeImei').value = existing.imei || '';
+          document.getElementById('tradeCondition').value = existing.condition || '';
+          document.getElementById('tradeCost').value = existing.cost ?? 0;
+          document.getElementById('tradePrice').value = existing.price ?? 0;
+          document.getElementById('tradeParty').value = existing.party || '';
+          document.getElementById('tradePhone').value = existing.phone || '';
+          document.getElementById('tradePayment').value = existing.payment || 'ငွေသား';
+          document.getElementById('tradeStatus').value = existing.status || 'paid';
+          document.getElementById('tradePaidAmount').value = existing.paidAmount ?? 0;
+          document.getElementById('tradeWarranty').value = existing.warranty || '၇ ရက် စစ်ဆေးအာမခံ';
+          document.getElementById('tradeNote').value = existing.note || '';
+        } else {
+          document.getElementById('tradeModalTitle').textContent = 'ဖုန်းရောင်း / ဝယ် စာရင်းထည့်ရန်';
+          document.getElementById('tradeId').value = '';
+          setTradeType('sale');
+          document.getElementById('tradeDate').value = todayStr(0);
+          document.getElementById('tradeStatus').value = 'paid';
+        }
+        document.getElementById('tradePaidWrap').classList.toggle('hidden', document.getElementById('tradeStatus').value !== 'unpaid');
+      }
+
+      function updateRepairPreview() {
+        const parts = parseFloat(document.getElementById('repairPartsCost').value) || 0;
+        const charge = parseFloat(document.getElementById('repairCharge').value) || 0;
+        const dep = parseFloat(document.getElementById('repairDeposit').value) || 0;
+        document.getElementById('repairProfitPreview').textContent = fmt(charge - parts);
+        document.getElementById('repairBalancePreview').textContent = fmt(Math.max(0, charge - dep));
+      }
+
+      function openRepairModal(existing = null) {
+        document.getElementById('repairModal').classList.remove('hidden');
+        document.getElementById('repairForm').reset();
+        if (existing) {
+          document.getElementById('repairModalTitle').textContent = `ဖုန်းပြင်စာရင်း ပြင်ဆင်ရန် (${existing.id})`;
+          document.getElementById('repairId').value = existing.id;
+          document.getElementById('repairDate').value = existing.date || todayStr(0);
+          document.getElementById('repairStatus').value = existing.status || 'checking';
+          document.getElementById('repairCustomer').value = existing.customer || '';
+          document.getElementById('repairPhone').value = existing.phone || '';
+          document.getElementById('repairModel').value = existing.model || '';
+          document.getElementById('repairImei').value = existing.imei || '';
+          document.getElementById('repairIssueType').value = existing.issueType || 'မှန်ကွဲ / LCD လဲ';
+          document.getElementById('repairTechnician').value = existing.technician || '';
+          document.getElementById('repairIssueDetail').value = existing.issueDetail || '';
+          document.getElementById('repairPartsCost').value = existing.partsCost ?? 0;
+          document.getElementById('repairCharge').value = existing.charge ?? 0;
+          document.getElementById('repairDeposit').value = existing.deposit ?? 0;
+        } else {
+          document.getElementById('repairModalTitle').textContent = 'ဖုန်းပြင် စက်လက်ခံမှတ်တမ်းအသစ်';
+          document.getElementById('repairId').value = '';
+          document.getElementById('repairDate').value = todayStr(0);
+          document.getElementById('repairStatus').value = 'checking';
+          document.getElementById('repairPartsCost').value = 0;
+          document.getElementById('repairDeposit').value = 0;
+        }
+        updateRepairPreview();
+      }
+
+      function receiptHeaderHtml(title, sub) {
+        const shop = state.shop || {};
+        return `
+          <div class="text-center border-b border-[var(--border)] pb-3 space-y-0.5">
+            ${shop.name ? `<div class="text-sm font-bold">${esc(shop.name)}</div>` : ''}
+            ${shop.phone || shop.address ? `<div class="text-xs text-[var(--muted-foreground)]">${esc([shop.phone, shop.address].filter(Boolean).join(' · '))}</div>` : ''}
+            <div class="text-base font-bold pt-1">${title}</div>
+            <div class="text-xs text-[var(--muted-foreground)] font-mono">${sub}</div>
+          </div>
+        `;
+      }
+
+      function openReceipt(html) {
+        document.getElementById('receiptPrintArea').innerHTML = html;
+        document.getElementById('receiptModal').classList.remove('hidden');
+      }
+
+      function showConfirm(title, msg, cb) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = msg;
+        pendingConfirm = cb;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      // Theme toggle
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('mm_phone_shop_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+        updateThemeIcon();
+        if (activeTab === 'summary') drawChart();
+      });
+
+      // Shop settings
+      document.getElementById('shopSettingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.shop = {
+          name: document.getElementById('shopNameInput').value.trim() || 'ဖုန်းရောင်းဝယ် & ဖုန်းပြင် စာရင်း',
+          phone: document.getElementById('shopPhoneInput').value.trim(),
+          address: document.getElementById('shopAddrInput').value.trim()
+        };
+        saveState();
+        renderAll();
+        toast('ဆိုင်အချက်အလက် သိမ်းဆည်းပြီးပါပြီ');
+      });
+
+      document.getElementById('btnNewTrade').addEventListener('click', () => openTradeModal());
+      document.getElementById('btnNewRepair').addEventListener('click', () => openRepairModal());
+      document.getElementById('btnCloseTradeModal').addEventListener('click', () => document.getElementById('tradeModal').classList.add('hidden'));
+      document.getElementById('btnCancelTradeModal').addEventListener('click', () => document.getElementById('tradeModal').classList.add('hidden'));
+      document.getElementById('btnCloseRepairModal').addEventListener('click', () => document.getElementById('repairModal').classList.add('hidden'));
+      document.getElementById('btnCancelRepairModal').addEventListener('click', () => document.getElementById('repairModal').classList.add('hidden'));
+      document.getElementById('btnCloseReceipt').addEventListener('click', () => document.getElementById('receiptModal').classList.add('hidden'));
+      document.getElementById('btnPrintReceipt').addEventListener('click', () => window.print());
+
+      document.querySelectorAll('.ttype-btn').forEach(b => b.addEventListener('click', () => setTradeType(b.dataset.ttype)));
+      document.getElementById('tradeStatus').addEventListener('change', (e) => {
+        document.getElementById('tradePaidWrap').classList.toggle('hidden', e.target.value !== 'unpaid');
+      });
+      document.getElementById('tradePayment').addEventListener('change', (e) => {
+        if (e.target.value === 'အကြွေး/အရစ်ကျ') {
+          document.getElementById('tradeStatus').value = 'unpaid';
+          document.getElementById('tradePaidWrap').classList.remove('hidden');
+        }
+      });
+
+      ['repairPartsCost', 'repairCharge', 'repairDeposit'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateRepairPreview);
+      });
+
+      document.getElementById('tradeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('tradeId').value || `tr-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+        const linkedStockId = document.getElementById('tradeLinkedStockId').value;
+        const price = Math.max(0, parseFloat(document.getElementById('tradePrice').value) || 0);
+        const cost = currentTradeType === 'purchase' ? price : Math.max(0, parseFloat(document.getElementById('tradeCost').value) || 0);
+        const status = document.getElementById('tradeStatus').value;
+        const paidAmount = status === 'paid' ? price : Math.min(price, Math.max(0, parseFloat(document.getElementById('tradePaidAmount').value) || 0));
+
+        const existing = state.trades.find(t => t.id === id);
+        const rec = {
+          id,
+          type: currentTradeType,
+          date: document.getElementById('tradeDate').value || todayStr(0),
+          brand: document.getElementById('tradeBrand').value,
+          model: document.getElementById('tradeModel').value.trim(),
+          imei: document.getElementById('tradeImei').value.trim(),
+          condition: document.getElementById('tradeCondition').value.trim(),
+          cost,
+          price,
+          party: document.getElementById('tradeParty').value.trim(),
+          phone: document.getElementById('tradePhone').value.trim(),
+          payment: document.getElementById('tradePayment').value,
+          status: paidAmount >= price ? 'paid' : status,
+          paidAmount,
+          warranty: document.getElementById('tradeWarranty').value,
+          note: document.getElementById('tradeNote').value.trim(),
+          sold: existing ? !!existing.sold : false,
+          isSample: false
+        };
+
+        const idx = state.trades.findIndex(t => t.id === id);
+        if (idx >= 0) state.trades[idx] = rec;
+        else state.trades.unshift(rec);
+
+        if (linkedStockId) {
+          const st = state.trades.find(t => t.id === linkedStockId);
+          if (st) st.sold = true;
+        }
+
+        saveState();
+        document.getElementById('tradeModal').classList.add('hidden');
+        renderAll();
+        toast(idx >= 0 ? 'ဖုန်းစာရင်း ပြင်ဆင်ပြီးပါပြီ' : 'ဖုန်းစာရင်း သိမ်းဆည်းပြီးပါပြီ');
+      });
+
+      document.getElementById('repairForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('repairId').value;
+        const maxNum = state.repairs.reduce((m, r) => {
+          const n = parseInt(String(r.id || '').replace(/\D+/g, ''), 10);
+          return Number.isFinite(n) && n > m ? n : m;
+        }, 1000);
+        const id = existingId || `RP-${maxNum + 1}`;
+        const charge = Math.max(0, parseFloat(document.getElementById('repairCharge').value) || 0);
+        const partsCost = Math.max(0, parseFloat(document.getElementById('repairPartsCost').value) || 0);
+        const status = document.getElementById('repairStatus').value;
+        const deposit = status === 'delivered' ? charge : Math.min(charge, Math.max(0, parseFloat(document.getElementById('repairDeposit').value) || 0));
+
+        const rec = {
+          id,
+          date: document.getElementById('repairDate').value || todayStr(0),
+          status,
+          customer: document.getElementById('repairCustomer').value.trim(),
+          phone: document.getElementById('repairPhone').value.trim(),
+          model: document.getElementById('repairModel').value.trim(),
+          imei: document.getElementById('repairImei').value.trim(),
+          issueType: document.getElementById('repairIssueType').value,
+          issueDetail: document.getElementById('repairIssueDetail').value.trim(),
+          technician: document.getElementById('repairTechnician').value.trim(),
+          partsCost,
+          charge,
+          deposit,
+          isSample: false
+        };
+
+        const idx = state.repairs.findIndex(r => r.id === id);
+        if (idx >= 0) state.repairs[idx] = rec;
+        else state.repairs.unshift(rec);
+
+        saveState();
+        document.getElementById('repairModal').classList.add('hidden');
+        renderAll();
+        toast(idx >= 0 ? 'ဖုန်းပြင်စာရင်း ပြင်ဆင်ပြီးပါပြီ' : `စက်လက်ခံမှတ်တမ်း (${id}) သိမ်းဆည်းပြီးပါပြီ`);
+      });
+
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest('button');
+        if (!el) return;
+
+        if (el.dataset.editTrade) {
+          const t = state.trades.find(x => x.id === el.dataset.editTrade);
+          if (t) openTradeModal(t);
+        } else if (el.dataset.delTrade) {
+          const t = state.trades.find(x => x.id === el.dataset.delTrade);
+          if (t) showConfirm('စာရင်းဖျက်မည်လား?', `"${t.model}" စာရင်းကို ဖျက်လိုက်ပါက ပြန်ယူ၍မရနိုင်ပါ။`, () => {
+            state.trades = state.trades.filter(x => x.id !== t.id);
+            saveState(); renderAll(); toast('ဖုန်းစာရင်း ဖျက်ပြီးပါပြီ');
+          });
+        } else if (el.dataset.settleTrade) {
+          const t = state.trades.find(x => x.id === el.dataset.settleTrade);
+          if (t) { t.status = 'paid'; t.paidAmount = t.price; saveState(); renderAll(); toast('ငွေအပြည့်ရှင်းပြီး မှတ်သားလိုက်ပါပြီ'); }
+        } else if (el.dataset.sellStock) {
+          const st = state.trades.find(x => x.id === el.dataset.sellStock);
+          if (st) openTradeModal(null, st);
+        } else if (el.dataset.receiptTrade) {
+          const t = state.trades.find(x => x.id === el.dataset.receiptTrade);
+          if (t) {
+            const due = tradeDue(t);
+            openReceipt(`
+              ${receiptHeaderHtml('ဖုန်းအရောင်း ဘောက်ချာ (RECEIPT)', `${esc(t.date)} · ${esc(t.id)}`)}
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ဖောက်သည်:</span><strong>${esc(t.party || '—')} ${t.phone ? '(' + esc(t.phone) + ')' : ''}</strong></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ဖုန်းမော်ဒယ်:</span><strong>${esc(t.model)}</strong></div>
+                ${t.imei ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">IMEI:</span><span class="font-mono">${esc(t.imei)}</span></div>` : ''}
+                ${t.condition ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">အခြေအနေ:</span><span>${esc(t.condition)}</span></div>` : ''}
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">အာမခံ:</span><span>${esc(t.warranty || 'မရှိပါ')}</span></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ငွေပေးချေမှု:</span><span>${esc(t.payment)}</span></div>
+              </div>
+              <div class="border-t border-[var(--border)] pt-2.5 space-y-1 text-xs">
+                <div class="flex justify-between text-sm font-bold"><span>စုစုပေါင်းကျသင့်ငွေ:</span><span class="tabular-nums">${fmt(t.price)}</span></div>
+                <div class="flex justify-between"><span>ပေးချေပြီးငွေ:</span><span class="tabular-nums">${fmt(t.paidAmount || 0)}</span></div>
+                <div class="flex justify-between font-bold ${due > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'}"><span>ကျန်ငွေ:</span><span class="tabular-nums">${fmt(due)}</span></div>
+              </div>
+            `);
+          }
+        } else if (el.dataset.editRepair) {
+          const r = state.repairs.find(x => x.id === el.dataset.editRepair);
+          if (r) openRepairModal(r);
+        } else if (el.dataset.delRepair) {
+          const r = state.repairs.find(x => x.id === el.dataset.delRepair);
+          if (r) showConfirm('ဖုန်းပြင်စာရင်း ဖျက်မည်လား?', `"${r.id} - ${r.model}" ကို ဖျက်မည်လား?`, () => {
+            state.repairs = state.repairs.filter(x => x.id !== r.id);
+            saveState(); renderAll(); toast('ဖုန်းပြင်စာရင်း ဖျက်ပြီးပါပြီ');
+          });
+        } else if (el.dataset.repairReady) {
+          const r = state.repairs.find(x => x.id === el.dataset.repairReady);
+          if (r) { r.status = 'ready'; saveState(); renderAll(); toast(`${r.id} ပြင်ဆင်ပြီးစီးကြောင်း မှတ်သားပြီးပါပြီ`); }
+        } else if (el.dataset.repairDeliver) {
+          const r = state.repairs.find(x => x.id === el.dataset.repairDeliver);
+          if (r) { r.status = 'delivered'; r.deposit = r.charge; saveState(); renderAll(); toast(`${r.id} ပြန်ပေးပြီး ငွေရှင်းပြီးပါပြီ`); }
+        } else if (el.dataset.receiptRepair) {
+          const r = state.repairs.find(x => x.id === el.dataset.receiptRepair);
+          if (r) {
+            const due = repairDue(r);
+            const st = REPAIR_STATUS_META[r.status] || REPAIR_STATUS_META.checking;
+            openReceipt(`
+              ${receiptHeaderHtml('ဖုန်းပြင် စက်လက်ခံပြေစာ (REPAIR SLIP)', `${esc(r.id)} · ${esc(r.date)}`)}
+              <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ဖောက်သည်:</span><strong>${esc(r.customer)} (${esc(r.phone)})</strong></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ဖုန်းမော်ဒယ်:</span><strong>${esc(r.model)}</strong></div>
+                ${r.imei ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">IMEI/Lock:</span><span class="font-mono">${esc(r.imei)}</span></div>` : ''}
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">ပြဿနာ:</span><span>${esc(r.issueType)}</span></div>
+                ${r.issueDetail ? `<div class="text-[var(--muted-foreground)] bg-[var(--background)] p-2 rounded">${esc(r.issueDetail)}</div>` : ''}
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">အခြေအနေ:</span><strong>${st.label}</strong></div>
+              </div>
+              <div class="border-t border-[var(--border)] pt-2.5 space-y-1 text-xs">
+                <div class="flex justify-between text-sm font-bold"><span>ပြင်ဆင်ခ စုစုပေါင်း:</span><span class="tabular-nums">${fmt(r.charge)}</span></div>
+                <div class="flex justify-between"><span>စရန် / ပေးပြီးငွေ:</span><span class="tabular-nums">${fmt(r.deposit || 0)}</span></div>
+                <div class="flex justify-between font-bold ${due > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'}"><span>ကျန်ငွေ:</span><span class="tabular-nums">${fmt(due)}</span></div>
+              </div>
+            `);
+          }
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.tab; renderAll(); }));
+      document.querySelectorAll('.period-btn').forEach(b => b.addEventListener('click', () => { activePeriod = b.dataset.period; renderAll(); }));
+      ['tradeSearch', 'tradeTypeFilter', 'tradeStatusFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderTrades);
+        document.getElementById(id).addEventListener('change', renderTrades);
+      });
+      ['repairSearch', 'repairStatusFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderRepairs);
+        document.getElementById(id).addEventListener('change', renderRepairs);
+      });
+      document.getElementById('btnToggleTradeFilters').addEventListener('click', () => {
+        document.getElementById('tradeFilterRow').classList.toggle('hidden');
+      });
+      document.getElementById('currencySelect').addEventListener('change', (e) => {
+        state.currency = e.target.value; saveState(); renderAll();
+      });
+
+      document.getElementById('btnClearSample').addEventListener('click', () => {
+        state.trades = state.trades.filter(t => !t.isSample);
+        state.repairs = state.repairs.filter(r => !r.isSample);
+        saveState(); renderAll(); toast('နမူနာဒေတာများ ရှင်းလင်းပြီးပါပြီ');
+      });
+
+      document.getElementById('confirmCancel').addEventListener('click', () => { pendingConfirm = null; document.getElementById('confirmModal').classList.add('hidden'); });
+      document.getElementById('confirmOk').addEventListener('click', () => { if (pendingConfirm) pendingConfirm(); pendingConfirm = null; document.getElementById('confirmModal').classList.add('hidden'); });
+
+      function downloadCsv(filename, headers, rows) {
+        const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+        toast('Excel (CSV) ဖိုင် ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ');
+      }
+
+      document.getElementById('btnExportTradesCsv').addEventListener('click', () => {
+        downloadCsv(`phone_trades_${todayStr(0)}.csv`,
+          ['ရက်စွဲ', 'အမျိုးအစား', 'Brand', 'မော်ဒယ်', 'IMEI', 'အခြေအနေ', 'အရင်းဈေး', 'ဈေးနှုန်း', 'အမြတ်', 'ဖောက်သည်', 'ဖုန်း', 'ငွေချေမှု', 'ကျန်ငွေ', 'အာမခံ', 'မှတ်ချက်'],
+          state.trades.map(t => [t.date, t.type, t.brand, t.model, t.imei, t.condition, t.cost, t.price, t.type === 'purchase' ? 0 : (t.price - t.cost), t.party, t.phone, t.payment, tradeDue(t), t.warranty, t.note])
+        );
+      });
+
+      document.getElementById('btnExportRepairsCsv').addEventListener('click', () => {
+        downloadCsv(`phone_repairs_${todayStr(0)}.csv`,
+          ['Job ID', 'ရက်စွဲ', 'အခြေအနေ', 'ဖောက်သည်', 'ဖုန်း', 'မော်ဒယ်', 'IMEI/Lock', 'ပြဿနာ', 'အသေးစိတ်', 'Technician', 'ပစ္စည်းဖိုး', 'ပြင်ခ', 'အမြတ်', 'ပေးပြီး', 'ကျန်ငွေ'],
+          state.repairs.map(r => [r.id, r.date, (REPAIR_STATUS_META[r.status] || {}).label || r.status, r.customer, r.phone, r.model, r.imei, r.issueType, r.issueDetail, r.technician, r.partsCost, r.charge, r.charge - r.partsCost, r.deposit, repairDue(r)])
+        );
+      });
+
+      document.getElementById('btnBackupJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `phone_shop_backup_${todayStr(0)}.json`; a.click();
+        URL.revokeObjectURL(url);
+        toast('JSON Backup သိမ်းဆည်းပြီးပါပြီ');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const p = JSON.parse(reader.result);
+            if (!Array.isArray(p.trades) || !Array.isArray(p.repairs)) throw new Error();
+            state = p;
+            state.shop = state.shop || { name: 'ဖုန်းရောင်းဝယ် & ဖုန်းပြင် စာရင်း', phone: '', address: '' };
+            document.getElementById('currencySelect').value = state.currency || 'MMK';
+            saveState(); renderAll(); toast('Backup ဒေတာ ပြန်တင်ပြီးပါပြီ');
+          } catch (_) { toast('Backup ဖိုင်ပုံစံ မမှန်ကန်ပါ'); }
+        };
+        reader.readAsText(f);
+        e.target.value = '';
+      });
+
+      window.addEventListener('resize', () => { if (activeTab === 'summary') drawChart(); });
+
+      // Boot
+      state = loadState();
+      updateThemeIcon();
+      document.getElementById('currencySelect').value = state.currency || 'MMK';
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
