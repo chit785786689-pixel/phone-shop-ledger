@@ -53,10 +53,18 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .modal-backdrop { background-color: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
+    .diagram-viewport {
+      touch-action: none;
+      cursor: grab;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.2) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .diagram-viewport.dragging { cursor: grabbing; }
+    .hw-node:hover rect { filter: brightness(1.18); }
     @media print {
       body * { visibility: hidden; }
       #receiptPrintArea, #receiptPrintArea * { visibility: visible; }
-      #receiptPrintArea { position: fixed; inset: 0; padding: 20px; background: white; color: black; }
+      #receiptPrintArea { position: fixed; inset: 0; padding: 20px; background: white; color: black; overflow: visible !important; max-height: none !important; }
     }
   </style>
   <script>
@@ -83,7 +91,7 @@
         </div>
         <div class="min-w-0">
           <h1 id="headerShopName" class="text-lg sm:text-xl font-bold tracking-tight truncate">ဖုန်းရောင်းဝယ် &amp; ဖုန်းပြင် စာရင်း</h1>
-          <p class="text-xs text-[var(--muted-foreground)] truncate">ဖုန်းအရောင်းအဝယ်၊ IMEI လက်ကျန်၊ ဖုန်းပြင်မှတ်တမ်းနှင့် အမြတ်တွက်ချက်မှု</p>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">ဖုန်းအရောင်းအဝယ်၊ IMEI လက်ကျန်၊ ဖုန်းပြင်မှတ်တမ်း နှင့် ဖုန်း Diagram စာကြည့်တိုက်</p>
         </div>
       </div>
 
@@ -136,6 +144,10 @@
         <button data-tab="stock" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5">
           <span>ဖုန်းလက်ကျန် (Stock)</span>
           <span id="stockBadge" class="hidden px-1.5 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--foreground)] font-bold">0</span>
+        </button>
+        <button data-tab="diagrams" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5">
+          <span>ဖုန်း Diagram</span>
+          <span id="diagramBadge" class="px-1.5 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--foreground)] font-bold">0</span>
         </button>
         <button data-tab="summary" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">အနှစ်ချုပ် &amp; ဆက်တင်</button>
       </nav>
@@ -289,7 +301,60 @@
       </div>
     </section>
 
-    <!-- TAB 4: SUMMARY, SHOP SETTINGS & EXPORT -->
+    <!-- TAB 4: PHONE DIAGRAMS BY MODEL -->
+    <section id="tab-diagrams" class="hidden space-y-3">
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-sm font-bold">ဖုန်း Hardware / Schematic Diagram စာကြည့်တိုက် (Models အလိုက်)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Brand နှင့် Model အလိုက် Interactive Board IC Map, Charging/Display/Power Ways, Diode Mode တန်ဖိုးများကြည့်နိုင်ပြီး ကိုယ်ပိုင် Diagram ပုံ (JPG/PNG) နှင့် PDF/Link များပါ ထပ်ထည့်သိမ်းနိုင်ပါသည်။</p>
+        </div>
+        <button id="btnAddDiagram" type="button" class="h-9 px-3.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Diagram အသစ်ထည့်</span>
+        </button>
+      </div>
+
+      <!-- Search, Brand Pills & Filters -->
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="diagramSearch" type="text" placeholder="Model (ဥပမာ iPhone 13, A54, Redmi Note 13), IC, Chipset ရှာရန်..." class="w-full h-9 pl-9 pr-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)]" />
+          </div>
+          <select id="diagramCategoryFilter" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <option value="all">ပတ်လမ်း: အားလုံး</option>
+            <option value="board">Board IC Map</option>
+            <option value="charging">Charging / USB</option>
+            <option value="display">Display / Backlight</option>
+            <option value="power">Power / No Boot</option>
+            <option value="audio">Audio / Mic / Speaker</option>
+            <option value="network">Network / SIM / WiFi</option>
+            <option value="camera">Camera / Sensor</option>
+          </select>
+          <select id="diagramSourceFilter" class="h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <option value="all">အရင်းအမြစ်: အားလုံး</option>
+            <option value="builtin">Built-in Models</option>
+            <option value="custom">ကိုယ်ပိုင်ထည့်ထားသော</option>
+          </select>
+        </div>
+
+        <div id="diagramBrandPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <div id="diagramGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="emptyDiagrams" class="hidden rounded-xl bg-[var(--card)] border border-[var(--border)] py-10 px-4 text-center space-y-2 text-xs text-[var(--muted-foreground)]">
+        <div>ရှာဖွေထားသော Model Diagram မတွေ့ပါ။</div>
+        <button id="btnEmptyAddDiagram" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
+          + ဒီ Model အတွက် ကိုယ်ပိုင် Diagram ထည့်မည်
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 5: SUMMARY, SHOP SETTINGS & EXPORT -->
     <section id="tab-summary" class="hidden space-y-4">
       <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -579,6 +644,48 @@
           <span class="text-[var(--muted-foreground)]">ကျန်ငွေ: <strong id="repairBalancePreview" class="text-[var(--warning)] tabular-nums">0</strong></span>
         </div>
 
+        <!-- Device Condition Inspection Diagram (Front / Back) -->
+        <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+          <button type="button" id="btnToggleInspection" class="w-full px-3 py-2.5 flex items-center justify-between text-xs font-semibold hover:bg-[var(--secondary)]/50 transition">
+            <span class="inline-flex items-center gap-1.5">
+              <span>📱 ဖုန်းအပြင်ပိုင်း စစ်ဆေးမှု Diagram (မှန်ကွဲ/ခြစ်ရာမှတ်ရန်)</span>
+              <span id="repairInspBadge" class="hidden px-1.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-[10px] font-bold">0</span>
+            </span>
+            <span id="repairInspArrow" class="text-[var(--muted-foreground)]">▼</span>
+          </button>
+
+          <div id="repairInspPanel" class="hidden p-3 pt-2 border-t border-[var(--border)] space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="repairInspTemplate" class="text-[11px] text-[var(--muted-foreground)] font-medium">Model ပုံစံ:</label>
+              <select id="repairInspTemplate" class="flex-1 min-w-[180px] h-8 px-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs"></select>
+            </div>
+
+            <!-- Damage marker tools -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div id="repairDamageTypes" class="flex flex-wrap items-center gap-1"></div>
+              <div class="flex items-center gap-1">
+                <button type="button" id="btnUndoInspPin" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[11px]">နောက်ဆုံးဖျက်</button>
+                <button type="button" id="btnClearInspPins" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[11px] text-[var(--error)]">ရှင်း</button>
+              </div>
+            </div>
+
+            <!-- Interactive SVG Front/Back Canvas -->
+            <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-2">
+              <div id="repairInspCanvas" class="max-w-[340px] mx-auto cursor-crosshair"></div>
+              <p class="text-[11px] text-center text-[var(--muted-foreground)] mt-1">ဖုန်းအရှေ့ သို့မဟုတ် အနောက်ပုံပေါ် နှိပ်၍ ခြစ်ရာ/ကွဲရာ အမှတ်အသားထည့်ပါ (အမှတ်ကို ပြန်နှိပ်လျှင် ဖျက်သည်)</p>
+            </div>
+
+            <!-- Placed markers summary -->
+            <div id="repairInspMarkersList" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+
+            <!-- Pre-repair checklist -->
+            <div class="space-y-1">
+              <div class="text-[11px] font-medium text-[var(--muted-foreground)]">စက်လက်ခံချိန် အခြေအနေ (Checklist):</div>
+              <div id="repairInspChecklist" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
           <button type="button" id="btnCancelRepairModal" class="h-9 px-4 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">မလုပ်တော့ပါ</button>
           <button type="submit" class="h-9 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold">သိမ်းဆည်းမည်</button>
@@ -589,12 +696,134 @@
 
   <!-- MODAL 3: PRINTABLE RECEIPT / JOB SLIP -->
   <div id="receiptModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-[var(--card)] border border-[var(--border)] w-full max-w-md rounded-2xl overflow-hidden shadow-xl">
-      <div id="receiptPrintArea" class="p-5 space-y-3 text-xs sm:text-sm"></div>
-      <div class="px-4 py-3 border-t border-[var(--border)] flex items-center justify-end gap-2 bg-[var(--sidebar)]">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full max-w-md rounded-2xl overflow-hidden shadow-xl max-h-[92vh] flex flex-col">
+      <div id="receiptPrintArea" class="p-5 space-y-3 text-xs sm:text-sm overflow-y-auto"></div>
+      <div class="px-4 py-3 border-t border-[var(--border)] flex items-center justify-end gap-2 bg-[var(--sidebar)] shrink-0">
         <button id="btnCloseReceipt" type="button" class="h-9 px-3.5 rounded-lg border border-[var(--border)] text-xs font-medium">ပိတ်မည်</button>
         <button id="btnPrintReceipt" type="button" class="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">Print ထုတ်မည်</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: INTERACTIVE PHONE DIAGRAM VIEWER (ZOOM / PAN / IC INSPECTOR) -->
+  <div id="diagramViewerModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full sm:max-w-5xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[94vh] flex flex-col overflow-hidden">
+      <!-- Viewer Header -->
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] bg-[var(--sidebar)] shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="viewerBrandBadge" class="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[11px] font-bold"></span>
+            <h2 id="viewerTitle" class="text-sm sm:text-base font-bold truncate"></h2>
+          </div>
+          <p id="viewerSubtitle" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnZoomOut" type="button" title="Zoom Out" class="h-8 w-8 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] text-sm font-bold">−</button>
+          <span id="viewerZoomLabel" class="text-xs font-mono tabular-nums w-11 text-center">100%</span>
+          <button id="btnZoomIn" type="button" title="Zoom In" class="h-8 w-8 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] text-sm font-bold">+</button>
+          <button id="btnZoomReset" type="button" title="Reset Zoom" class="h-8 px-2 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">Reset</button>
+          <button id="btnCloseDiagramViewer" type="button" class="h-8 w-8 ml-1 rounded-lg hover:bg-[var(--secondary)] flex items-center justify-center text-[var(--muted-foreground)]">✕</button>
+        </div>
+      </div>
+
+      <!-- Layer Tabs (for built-in interactive models) -->
+      <div id="viewerLayerBar" class="hidden px-4 py-2 border-b border-[var(--border)] flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-[var(--card)] shrink-0"></div>
+
+      <!-- Viewer Body -->
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 min-h-0">
+        <!-- Zoomable & Pannable Stage -->
+        <div class="lg:col-span-8 flex flex-col border-b lg:border-b-0 lg:border-r border-[var(--border)] bg-[var(--background)] min-h-[300px] sm:min-h-[400px]">
+          <div id="viewerViewport" class="diagram-viewport relative flex-1 overflow-hidden flex items-center justify-center p-3 min-h-[300px] sm:min-h-[420px]">
+            <div id="viewerStage" class="origin-center transition-transform duration-75 max-w-full"></div>
+          </div>
+          <div class="px-3 py-1.5 border-t border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+            <span>Drag ဖြင့်ရွှေ့နိုင်သည် · Scroll / +/- ဖြင့် Zoom ချဲ့နိုင်သည်</span>
+            <div id="viewerQuickActions" class="flex items-center gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Inspector & Reference Values Panel -->
+        <div id="viewerInspector" class="lg:col-span-4 p-4 space-y-3 overflow-y-auto bg-[var(--card)] text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: ADD / EDIT CUSTOM DIAGRAM -->
+  <div id="customDiagramModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border)] sticky top-0 bg-[var(--card)] z-10">
+        <h2 id="customDiagramModalTitle" class="text-sm sm:text-base font-bold">ကိုယ်ပိုင် ဖုန်း Diagram ထည့်ရန်</h2>
+        <button id="btnCloseCustomDiagram" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--secondary)] flex items-center justify-center text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <form id="customDiagramForm" class="p-4 space-y-3">
+        <input type="hidden" id="cdId" />
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="cdBrand" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Brand *</label>
+            <select id="cdBrand" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm"></select>
+          </div>
+          <div>
+            <label for="cdCategory" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ပတ်လမ်းအမျိုးအစား *</label>
+            <select id="cdCategory" class="w-full h-9 px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm">
+              <option value="board">Board IC Map</option>
+              <option value="charging">Charging / USB</option>
+              <option value="display">Display / Backlight</option>
+              <option value="power">Power / No Boot</option>
+              <option value="audio">Audio / Mic / Speaker</option>
+              <option value="network">Network / SIM / WiFi</option>
+              <option value="camera">Camera / Sensor</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="cdModel" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ဖုန်းမော်ဒယ် *</label>
+            <input id="cdModel" type="text" required list="diagramModelDatalist" placeholder="ဥပမာ - iPhone 13 Pro / Redmi 12" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+            <datalist id="diagramModelDatalist"></datalist>
+          </div>
+          <div>
+            <label for="cdChipset" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Chipset / IC နံပါတ်</label>
+            <input id="cdChipset" type="text" placeholder="ဥပမာ - PMI632 / MT6358" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="cdTitle" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Diagram ခေါင်းစဉ် *</label>
+          <input id="cdTitle" type="text" required placeholder="ဥပမာ - Charging Ways + OVP Jumper (Borneo)" class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+        </div>
+
+        <!-- Image Upload -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-medium text-[var(--muted-foreground)]">Diagram ပုံတင်ရန် (JPG / PNG / WebP — စက်ထဲတွင် Offline သိမ်းသည်)</label>
+          <div class="flex items-center gap-2">
+            <label class="flex-1 h-9 px-3 rounded-lg bg-[var(--background)] border border-dashed border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer flex items-center justify-center gap-1.5 text-xs font-medium transition">
+              <span>🖼️ ပုံဖိုင် ရွေးချယ်ရန်</span>
+              <input id="cdImageInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btnClearCdImage" type="button" class="hidden h-9 px-2.5 rounded-lg border border-[var(--border)] text-xs text-[var(--error)]">ပုံဖျက်</button>
+          </div>
+          <div id="cdImagePreviewWrap" class="hidden rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+            <img id="cdImagePreview" alt="Diagram Preview" class="max-h-40 mx-auto rounded object-contain" />
+          </div>
+        </div>
+
+        <div>
+          <label for="cdLink" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">PDF / Google Drive / Schematic Link (Optional)</label>
+          <input id="cdLink" type="url" placeholder="https://drive.google.com/..." class="w-full h-9 px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm" />
+        </div>
+
+        <div>
+          <label for="cdNotes" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Voltage / Diode Mode တန်ဖိုး နှင့် ပြင်ဆင်မှတ်ချက်</label>
+          <textarea id="cdNotes" rows="3" placeholder="ဥပမာ - VBUS Pin 1 = 0.540V, OVP Bypass Jumper လုပ်လျှင် 5V ဝင်မည်..." class="w-full p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" id="btnCancelCustomDiagram" class="h-9 px-4 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">မလုပ်တော့ပါ</button>
+          <button type="submit" class="h-9 px-5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold">Diagram သိမ်းမည်</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -613,6 +842,7 @@
   <!-- TOAST -->
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs font-semibold"></div>
 
+  <script src="diagrams-data.js"></script>
   <script>
     (function () {
       const STORAGE_KEY = 'mm_phone_shop_ledger_v1';
@@ -651,18 +881,35 @@
           { id: 'tr-5', type: 'accessory', date: todayStr(-2), brand: 'ဆက်စပ်ပစ္စည်း', model: '20W Fast Charger + Tempered Glass', imei: '', condition: 'New', cost: 22000, price: 42000, party: 'ဆိုင်လာဝယ်', phone: '', payment: 'ငွေသား', status: 'paid', paidAmount: 42000, warranty: '၇ ရက် စစ်ဆေးအာမခံ', note: '', isSample: true }
         ],
         repairs: [
-          { id: 'RP-1001', date: todayStr(0), status: 'repairing', customer: 'မစုမွန်', phone: '09-778899112', model: 'iPhone 13 Pro', imei: '351092... / PIN: 1234', issueType: 'မှန်ကွဲ / LCD လဲ', issueDetail: 'OLED မှန်အသစ်လဲရန် (True Tone ကူးမည်)', technician: 'ကိုထက်', partsCost: 195000, charge: 280000, deposit: 100000, isSample: true },
+          {
+            id: 'RP-1001', date: todayStr(0), status: 'repairing', customer: 'မစုမွန်', phone: '09-778899112', model: 'iPhone 13 Pro', imei: '351092... / PIN: 1234', issueType: 'မှန်ကွဲ / LCD လဲ', issueDetail: 'OLED မှန်အသစ်လဲရန် (True Tone ကူးမည်)', technician: 'ကိုထက်', partsCost: 195000, charge: 280000, deposit: 100000,
+            inspection: {
+              template: 'iphone_notch',
+              markers: [
+                { side: 'front', x: 0.34, y: 0.28, type: 'crack' },
+                { side: 'back', x: 0.72, y: 0.82, type: 'scratch' }
+              ],
+              checks: ['power_on', 'sim_tray', 'charge_ok']
+            },
+            isSample: true
+          },
           { id: 'RP-1002', date: todayStr(0), status: 'ready', customer: 'ဦးကျော်ဇေယျ', phone: '09-450112233', model: 'Samsung A54', imei: '357812...', issueType: 'အားမဝင် / Charging Port', issueDetail: 'Charging Board လဲပြီး အားဝင်စစ်ပြီး', technician: 'ကိုထက်', partsCost: 18000, charge: 45000, deposit: 0, isSample: true },
           { id: 'RP-1003', date: todayStr(-1), status: 'delivered', customer: 'ကိုနေလင်း', phone: '09-971234009', model: 'iPhone 11', imei: '356110...', issueType: 'ဘက်ထရီလဲ', issueDetail: 'Battery 100% အသစ်လဲပြီး', technician: 'ကိုဇင်', partsCost: 38000, charge: 75000, deposit: 75000, isSample: true },
           { id: 'RP-1004', date: todayStr(-2), status: 'waiting_parts', customer: 'မနှင်းဝေ', phone: '09-765001234', model: 'Vivo V27', imei: '869102...', issueType: 'ရေဝင် / Motherboard', issueDetail: 'IC မှာထားဆဲ', technician: 'ကိုဇင်', partsCost: 45000, charge: 110000, deposit: 30000, isSample: true }
         ]
       };
 
+      const PD = window.PhoneDiagrams;
       let state = { currency: 'MMK', shop: { name: '', phone: '', address: '' }, trades: [], repairs: [] };
+      let customDiagrams = [];
       let activeTab = 'trades';
       let activePeriod = 'month';
       let currentTradeType = 'sale';
       let pendingConfirm = null;
+      let activeDiagramBrand = 'all';
+      let cdImageDataUrl = '';
+      let viewerState = { diagram: null, layer: 'board', selectedNodeId: null, zoom: 1, panX: 0, panY: 0, dragging: false, startX: 0, startY: 0 };
+      let inspState = { template: 'android_punch', manualTemplate: false, damageType: 'crack', markers: [], checks: [] };
 
       function loadState() {
         try {
@@ -746,7 +993,7 @@
             ? 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition inline-flex items-center gap-1.5'
             : 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition inline-flex items-center gap-1.5';
         });
-        ['trades', 'repairs', 'stock', 'summary'].forEach(t => {
+        ['trades', 'repairs', 'stock', 'diagrams', 'summary'].forEach(t => {
           document.getElementById(`tab-${t}`).classList.toggle('hidden', activeTab !== t);
         });
 
@@ -761,6 +1008,7 @@
         renderTrades();
         renderRepairs();
         renderStock();
+        renderDiagrams();
         if (activeTab === 'summary') drawChart();
       }
 
@@ -972,6 +1220,14 @@
                   <div class="text-[var(--muted-foreground)]"><strong>ဖောက်သည်:</strong> ${esc(r.customer)} (${esc(r.phone)}) · ${esc(r.date)}</div>
                   ${r.imei ? `<div class="text-[var(--muted-foreground)] font-mono">IMEI/Lock: ${esc(r.imei)}</div>` : ''}
                   ${r.technician ? `<div class="text-[var(--muted-foreground)]">ပြင်ဆင်သူ: ${esc(r.technician)} · ပစ္စည်းဖိုး ${fmt(r.partsCost)}</div>` : ''}
+                  ${r.inspection && ((r.inspection.markers && r.inspection.markers.length) || (r.inspection.checks && r.inspection.checks.length))
+                    ? `<div class="pt-1 mt-1 border-t border-[var(--border)] flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/10 text-[var(--primary)] font-semibold">📱 အပြင်ပိုင်းအမှတ်: ${(r.inspection.markers || []).length} ခု</span>
+                        ${(r.inspection.checks || []).slice(0, 3).map(cid => {
+                          const ck = PD.INSPECTION_CHECKS.find(x => x.id === cid);
+                          return ck ? `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)]">${esc(ck.label)}</span>` : '';
+                        }).join('')}
+                      </div>` : ''}
                 </div>
               </div>
 
@@ -982,6 +1238,7 @@
                     : `<span class="text-[var(--warning)] font-semibold">ကျန်ငွေ: ${fmt(due)}</span>`}
                 </div>
                 <div class="flex flex-wrap items-center gap-1">
+                  <button data-open-model-diagram="${esc(r.model)}" class="px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium text-[var(--primary)]" title="ဒီ Model ၏ Hardware Diagram ကြည့်ရန်">Diagram</button>
                   ${r.status !== 'ready' && r.status !== 'delivered' && r.status !== 'cancelled'
                     ? `<button data-repair-ready="${r.id}" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-xs font-semibold text-[var(--primary)]">ပြီးစီးပြီ</button>` : ''}
                   ${r.status !== 'delivered' && r.status !== 'cancelled'
@@ -1033,6 +1290,526 @@
             </div>
           </div>
         `).join('');
+      }
+
+      // ============================================================
+      // PHONE DIAGRAMS LIBRARY (BUILT-IN INTERACTIVE + CUSTOM UPLOAD)
+      // ============================================================
+      function getAllDiagrams() {
+        return [...customDiagrams, ...PD.BUILTIN];
+      }
+
+      function getCatLabel(catId) {
+        const found = PD.CATEGORIES.find(c => c.id === catId);
+        return found ? found.label : (catId || 'Board IC Map');
+      }
+
+      function populateDiagramSelects() {
+        const brandSel = document.getElementById('cdBrand');
+        brandSel.innerHTML = PD.BRANDS.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+
+        const tplSel = document.getElementById('repairInspTemplate');
+        tplSel.innerHTML = PD.INSPECTION_TEMPLATES.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+
+        const dl = document.getElementById('diagramModelDatalist');
+        const models = Array.from(new Set(getAllDiagrams().map(d => d.model).filter(Boolean)));
+        dl.innerHTML = models.map(m => `<option value="${esc(m)}"></option>`).join('');
+      }
+
+      function renderDiagramBrandPills() {
+        const pills = document.getElementById('diagramBrandPills');
+        const all = getAllDiagrams();
+        const items = ['all', ...PD.BRANDS];
+        pills.innerHTML = items.map(b => {
+          const cnt = b === 'all' ? all.length : all.filter(d => d.brand === b).length;
+          if (b !== 'all' && cnt === 0) return '';
+          const act = activeDiagramBrand === b;
+          const label = b === 'all' ? 'အားလုံး' : b;
+          return `
+            <button type="button" data-dbrand="${esc(b)}" class="px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 transition ${
+              act
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+                : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+            }">${esc(label)} <span class="opacity-75">(${cnt})</span></button>
+          `;
+        }).join('');
+      }
+
+      function renderDiagrams() {
+        const all = getAllDiagrams();
+        document.getElementById('diagramBadge').textContent = String(all.length);
+        renderDiagramBrandPills();
+
+        const q = (document.getElementById('diagramSearch').value || '').trim().toLowerCase();
+        const cat = document.getElementById('diagramCategoryFilter').value;
+        const src = document.getElementById('diagramSourceFilter').value;
+
+        const filtered = all.filter(d => {
+          if (activeDiagramBrand !== 'all' && d.brand !== activeDiagramBrand) return false;
+          if (src === 'builtin' && !d.builtin) return false;
+          if (src === 'custom' && d.builtin) return false;
+          if (cat !== 'all') {
+            if (d.builtin) {
+              if (!d.categories || !d.categories.includes(cat)) return false;
+            } else if (d.category !== cat) {
+              return false;
+            }
+          }
+          if (q) {
+            const hay = `${d.brand} ${d.model} ${d.title || ''} ${d.chipset || ''} ${d.pmic || ''} ${d.chgIc || ''} ${d.dispIc || ''} ${d.summary || ''} ${d.notes || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const grid = document.getElementById('diagramGrid');
+        const empty = document.getElementById('emptyDiagrams');
+        if (!filtered.length) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = filtered.map(d => {
+          if (d.builtin) {
+            const attachedCount = customDiagrams.filter(c => c.model.toLowerCase() === d.model.toLowerCase()).length;
+            return `
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex flex-col justify-between gap-3 hover:border-[var(--primary)]/50 transition">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="px-2 py-0.5 rounded bg-[var(--primary)]/10 text-[var(--primary)] font-bold">${esc(d.brand)}</span>
+                    <span class="text-[var(--muted-foreground)] font-medium">Built-in Interactive</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold leading-snug">${esc(d.model)}</h3>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(d.chipset)}</div>
+                  </div>
+                  <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-2 space-y-1 text-[11px]">
+                    <div class="truncate"><span class="text-[var(--muted-foreground)]">PMIC:</span> <strong class="font-mono">${esc(d.pmic)}</strong></div>
+                    <div class="truncate"><span class="text-[var(--muted-foreground)]">Charging:</span> <strong class="font-mono">${esc(d.chgIc)}</strong></div>
+                    <div class="truncate"><span class="text-[var(--muted-foreground)]">Display:</span> <strong class="font-mono">${esc(d.dispIc)}</strong></div>
+                  </div>
+                  <p class="text-[11px] text-[var(--muted-foreground)] line-clamp-2">${esc(d.summary)}</p>
+                  ${attachedCount > 0 ? `<div class="text-[11px] text-[var(--success)] font-semibold">📎 ကိုယ်ပိုင် Diagram ပုံ ${attachedCount} ခု တွဲထားသည်</div>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 pt-2 border-t border-[var(--border)]">
+                  <button type="button" data-view-diagram="${esc(d.id)}" class="flex-1 h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">
+                    Board Diagram ကြည့်
+                  </button>
+                  <button type="button" data-attach-brand="${esc(d.brand)}" data-attach-model="${esc(d.model)}" class="h-8 px-2.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium" title="ဒီ Model အတွက် ကိုယ်ပိုင်ပုံ/Link ထပ်ထည့်ရန်">
+                    + ပုံထည့်
+                  </button>
+                </div>
+              </div>
+            `;
+          } else {
+            return `
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex flex-col justify-between gap-3 hover:border-[var(--primary)]/50 transition">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="px-2 py-0.5 rounded bg-[var(--success)]/15 text-[var(--success)] font-bold">${esc(d.brand)} · ကိုယ်ပိုင်</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)] font-medium">${esc(getCatLabel(d.category))}</span>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold leading-snug">${esc(d.model)}</h3>
+                    <div class="text-xs font-semibold text-[var(--primary)] mt-0.5">${esc(d.title)}</div>
+                    ${d.chipset ? `<div class="text-[11px] font-mono text-[var(--muted-foreground)]">IC/Chip: ${esc(d.chipset)}</div>` : ''}
+                  </div>
+                  ${d.imageData
+                    ? `<div class="rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)] h-28 flex items-center justify-center cursor-pointer" data-view-thumb="${esc(d.id)}">
+                        <img src="${d.imageData}" alt="${esc(d.title)}" class="w-full h-full object-cover" />
+                      </div>`
+                    : (d.link ? `<div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 text-[11px] text-[var(--primary)] truncate">🔗 ${esc(d.link)}</div>` : '')}
+                  ${d.notes ? `<p class="text-[11px] text-[var(--muted-foreground)] whitespace-pre-line line-clamp-2">${esc(d.notes)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 pt-2 border-t border-[var(--border)]">
+                  <button type="button" data-view-diagram="${esc(d.id)}" class="flex-1 h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">
+                    Zoom ချဲ့ကြည့်
+                  </button>
+                  <button type="button" data-edit-diagram="${esc(d.id)}" class="h-8 px-2.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs">ပြင်</button>
+                  <button type="button" data-del-diagram="${esc(d.id)}" class="h-8 px-2.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs text-[var(--error)]">ဖျက်</button>
+                </div>
+              </div>
+            `;
+          }
+        }).join('');
+      }
+
+      // Diagram Viewer (Zoom + Pan + Interactive Node Inspector)
+      function applyViewerTransform() {
+        const stage = document.getElementById('viewerStage');
+        stage.style.transform = `translate(${viewerState.panX}px, ${viewerState.panY}px) scale(${viewerState.zoom})`;
+        document.getElementById('viewerZoomLabel').textContent = `${Math.round(viewerState.zoom * 100)}%`;
+      }
+
+      function resetViewerZoom() {
+        viewerState.zoom = 1;
+        viewerState.panX = 0;
+        viewerState.panY = 0;
+        applyViewerTransform();
+      }
+
+      function renderDiagramViewer() {
+        const d = viewerState.diagram;
+        if (!d) return;
+
+        document.getElementById('viewerBrandBadge').textContent = d.brand;
+        document.getElementById('viewerTitle').textContent = d.builtin ? d.model : `${d.model} — ${d.title}`;
+        document.getElementById('viewerSubtitle').textContent = d.builtin
+          ? `${d.chipset} · ${d.boardType}`
+          : `${getCatLabel(d.category)}${d.chipset ? ' · ' + d.chipset : ''}`;
+
+        const layerBar = document.getElementById('viewerLayerBar');
+        const stage = document.getElementById('viewerStage');
+        const inspector = document.getElementById('viewerInspector');
+        const quickActions = document.getElementById('viewerQuickActions');
+
+        if (d.builtin) {
+          layerBar.classList.remove('hidden');
+          const layers = PD.CATEGORIES.filter(c => c.id !== 'all');
+          layerBar.innerHTML = layers.map(c => {
+            const act = viewerState.layer === c.id;
+            return `
+              <button type="button" data-viewer-layer="${c.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 transition ${
+                act
+                  ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                  : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+              }">${esc(c.label)}</button>
+            `;
+          }).join('');
+
+          stage.innerHTML = `<div class="w-[540px] max-w-[90vw] sm:max-w-[680px]">${PD.renderHardwareSvg(d, viewerState.layer, viewerState.selectedNodeId)}</div>`;
+
+          quickActions.innerHTML = `
+            <button type="button" data-attach-brand="${esc(d.brand)}" data-attach-model="${esc(d.model)}" class="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold hover:opacity-80">
+              + ကိုယ်ပိုင် Borneo/Schematic ပုံတွဲမည်
+            </button>
+          `;
+
+          const selNode = d.nodes.find(n => n.id === viewerState.selectedNodeId) || d.nodes.find(n => n.categories.includes(viewerState.layer)) || d.nodes[0];
+          const relatedCustom = customDiagrams.filter(c => c.model.toLowerCase().includes(d.model.split('/')[0].trim().toLowerCase()));
+
+          inspector.innerHTML = `
+            <div class="rounded-lg bg-[var(--warning)]/10 border border-[var(--warning)]/30 p-2.5 text-[11px] text-[var(--foreground)]">
+              <strong>မှတ်ချက်:</strong> ဤပုံသည် Reference Hardware Block &amp; Pinout Guide ဖြစ်ပါသည်။ OEM / Borneo Boardview ပုံအတိအကျများကို <strong>"+ ကိုယ်ပိုင်ပုံတွဲမည်"</strong> ဖြင့် ထပ်ထည့်သိမ်းထားနိုင်ပါသည်။
+            </div>
+
+            ${selNode ? `
+              <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">${esc(selNode.code)}</span>
+                  <span class="text-[11px] text-[var(--muted-foreground)] font-medium">${esc(selNode.role)}</span>
+                </div>
+                <div class="text-sm font-bold">${esc(selNode.name)}</div>
+                <div class="space-y-1.5 pt-1 border-t border-[var(--border)]">
+                  <div>
+                    <div class="text-[11px] text-[var(--muted-foreground)]">ပုံမှန် Voltage (Power Rail):</div>
+                    <div class="font-mono font-semibold text-[var(--primary)]">${esc(selNode.voltage)}</div>
+                  </div>
+                  <div>
+                    <div class="text-[11px] text-[var(--muted-foreground)]">Diode Mode တန်ဖိုး (GR / Red Probe to GND):</div>
+                    <div class="font-mono font-semibold text-[var(--success)]">${esc(selNode.diode)}</div>
+                  </div>
+                  <div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-2 text-[11px]">
+                    <strong>🔧 စစ်ဆေးရန် အကြံပြုချက်:</strong> ${esc(selNode.tips)}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="space-y-1.5">
+              <div class="font-bold text-xs">အဓိက Multimeter တိုင်းတာရန် တန်ဖိုးများ</div>
+              <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead>
+                    <tr class="bg-[var(--sidebar)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                      <th class="py-1.5 px-2">Rail</th>
+                      <th class="py-1.5 px-2">Volt</th>
+                      <th class="py-1.5 px-2">Diode</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border)]">
+                    ${d.quickChecks.map(q => `
+                      <tr>
+                        <td class="py-1.5 px-2 font-mono font-semibold">${esc(q.rail)}</td>
+                        <td class="py-1.5 px-2 font-mono text-[var(--primary)]">${esc(q.normal)}</td>
+                        <td class="py-1.5 px-2 font-mono text-[var(--success)]">${esc(q.diode)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            ${relatedCustom.length ? `
+              <div class="space-y-1.5 pt-1 border-t border-[var(--border)]">
+                <div class="font-bold text-xs">📎 ဤ Model အတွက် သိမ်းထားသော ကိုယ်ပိုင် Diagram များ</div>
+                <div class="space-y-1">
+                  ${relatedCustom.map(rc => `
+                    <button type="button" data-view-diagram="${esc(rc.id)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-between gap-2">
+                      <span class="truncate font-semibold">${esc(rc.title)}</span>
+                      <span class="text-[10px] text-[var(--primary)] shrink-0">ကြည့် →</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          `;
+        } else {
+          layerBar.classList.add('hidden');
+          if (d.imageData) {
+            stage.innerHTML = `<img src="${d.imageData}" alt="${esc(d.title)}" draggable="false" class="max-h-[65vh] max-w-full rounded-lg shadow-md select-none pointer-events-none" />`;
+          } else {
+            stage.innerHTML = `
+              <div class="p-8 rounded-xl bg-[var(--card)] border border-[var(--border)] text-center space-y-2 max-w-sm">
+                <div class="text-3xl">📄</div>
+                <div class="text-sm font-bold">${esc(d.title)}</div>
+                <p class="text-xs text-[var(--muted-foreground)]">ပုံဖိုင် မတင်ထားပါ။ အောက်ပါ Link သို့မဟုတ် မှတ်ချက်ကို ကြည့်ရှုနိုင်ပါသည်။</p>
+                ${d.link ? `<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">🔗 PDF / Schematic Link ဖွင့်မည်</a>` : ''}
+              </div>
+            `;
+          }
+
+          quickActions.innerHTML = `
+            ${d.link ? `<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-semibold">🔗 PDF/Link ဖွင့်</a>` : ''}
+            <button type="button" data-edit-diagram="${esc(d.id)}" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--secondary)] font-medium">ပြင်ဆင်</button>
+          `;
+
+          inspector.innerHTML = `
+            <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-2">
+              <div class="text-sm font-bold">${esc(d.title)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] space-y-1">
+                <div><strong>Brand:</strong> ${esc(d.brand)}</div>
+                <div><strong>Model:</strong> ${esc(d.model)}</div>
+                <div><strong>ပတ်လမ်း:</strong> ${esc(getCatLabel(d.category))}</div>
+                ${d.chipset ? `<div><strong>Chipset / IC:</strong> <span class="font-mono">${esc(d.chipset)}</span></div>` : ''}
+                ${d.updatedAt ? `<div><strong>သိမ်းဆည်းရက်:</strong> ${esc(d.updatedAt)}</div>` : ''}
+              </div>
+              ${d.link ? `
+                <a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer" class="mt-2 w-full h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90">
+                  🔗 ပြင်ပ PDF / Schematic Link ဖွင့်ရန်
+                </a>
+              ` : ''}
+            </div>
+            <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-1.5">
+              <div class="font-bold text-xs">📝 Voltage / Diode Mode နှင့် ပြင်ဆင်မှတ်ချက်</div>
+              <div class="text-xs text-[var(--foreground)] whitespace-pre-wrap leading-relaxed">${d.notes ? esc(d.notes) : '<span class="text-[var(--muted-foreground)]">မှတ်ချက် မထည့်ရသေးပါ။</span>'}</div>
+            </div>
+          `;
+        }
+        applyViewerTransform();
+      }
+
+      function openDiagramViewer(diagramId, initialLayer) {
+        const d = getAllDiagrams().find(x => x.id === diagramId);
+        if (!d) return;
+        viewerState.diagram = d;
+        viewerState.layer = initialLayer || (d.builtin ? 'board' : d.category);
+        viewerState.selectedNodeId = d.builtin ? 'chg' : null;
+        resetViewerZoom();
+        renderDiagramViewer();
+        document.getElementById('diagramViewerModal').classList.remove('hidden');
+      }
+
+      function openModelDiagramFromRepair(modelName) {
+        const q = String(modelName || '').trim();
+        activeTab = 'diagrams';
+        activeDiagramBrand = 'all';
+        document.getElementById('diagramCategoryFilter').value = 'all';
+        document.getElementById('diagramSourceFilter').value = 'all';
+        document.getElementById('diagramSearch').value = q;
+        renderAll();
+
+        if (!q) return;
+        const ql = q.toLowerCase();
+        const all = getAllDiagrams();
+        const exact = all.find(d => d.model.toLowerCase() === ql)
+          || all.find(d => d.model.toLowerCase().includes(ql) || ql.includes(d.model.split('/')[0].trim().toLowerCase()));
+        if (exact) {
+          openDiagramViewer(exact.id, 'board');
+        } else {
+          toast(`"${q}" အတွက် Diagram မတွေ့သေးပါ — "+ Diagram အသစ်ထည့်" ဖြင့် ထည့်နိုင်ပါသည်`);
+        }
+      }
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Read failed'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => resolve(reader.result);
+            img.onload = () => {
+              const MAX_DIM = 2000;
+              let w = img.width;
+              let h = img.height;
+              if (w <= MAX_DIM && h <= MAX_DIM && file.size < 900 * 1024) {
+                return resolve(reader.result);
+              }
+              if (w > h && w > MAX_DIM) { h = Math.round((h * MAX_DIM) / w); w = MAX_DIM; }
+              else if (h >= w && h > MAX_DIM) { w = Math.round((w * MAX_DIM) / h); h = MAX_DIM; }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.86));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function setCdImagePreview(dataUrl) {
+        cdImageDataUrl = dataUrl || '';
+        const wrap = document.getElementById('cdImagePreviewWrap');
+        const img = document.getElementById('cdImagePreview');
+        const clearBtn = document.getElementById('btnClearCdImage');
+        if (cdImageDataUrl) {
+          img.src = cdImageDataUrl;
+          wrap.classList.remove('hidden');
+          clearBtn.classList.remove('hidden');
+        } else {
+          img.src = '';
+          wrap.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+        }
+      }
+
+      function openCustomDiagramModal(existing = null, prefill = null) {
+        populateDiagramSelects();
+        document.getElementById('customDiagramForm').reset();
+        document.getElementById('cdImageInput').value = '';
+        if (existing) {
+          document.getElementById('customDiagramModalTitle').textContent = 'ကိုယ်ပိုင် Diagram ပြင်ဆင်ရန်';
+          document.getElementById('cdId').value = existing.id;
+          document.getElementById('cdBrand').value = PD.BRANDS.includes(existing.brand) ? existing.brand : 'အခြား';
+          document.getElementById('cdCategory').value = existing.category || 'board';
+          document.getElementById('cdModel').value = existing.model || '';
+          document.getElementById('cdChipset').value = existing.chipset || '';
+          document.getElementById('cdTitle').value = existing.title || '';
+          document.getElementById('cdLink').value = existing.link || '';
+          document.getElementById('cdNotes').value = existing.notes || '';
+          setCdImagePreview(existing.imageData || '');
+        } else {
+          document.getElementById('customDiagramModalTitle').textContent = 'ကိုယ်ပိုင် ဖုန်း Diagram အသစ်ထည့်ရန်';
+          document.getElementById('cdId').value = '';
+          document.getElementById('cdBrand').value = (prefill && PD.BRANDS.includes(prefill.brand)) ? prefill.brand : PD.BRANDS[0];
+          document.getElementById('cdModel').value = (prefill && prefill.model) ? prefill.model : '';
+          document.getElementById('cdCategory').value = (prefill && prefill.category) ? prefill.category : 'charging';
+          setCdImagePreview('');
+        }
+        document.getElementById('customDiagramModal').classList.remove('hidden');
+      }
+
+      // ============================================================
+      // DEVICE CONDITION INSPECTION DIAGRAM (REPAIR INTAKE & SLIP)
+      // ============================================================
+      function renderInspectionEditor() {
+        document.getElementById('repairInspTemplate').value = inspState.template;
+
+        // Damage type buttons
+        document.getElementById('repairDamageTypes').innerHTML = PD.DAMAGE_TYPES.map(d => {
+          const act = inspState.damageType === d.id;
+          return `
+            <button type="button" data-dmg-type="${d.id}" class="px-2 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition ${
+              act ? 'text-white shadow-sm' : 'bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)]'
+            }" style="${act ? `background-color:${d.color}` : ''}">
+              <span style="color:${act ? '#fff' : d.color}">${d.symbol}</span>
+              <span>${esc(d.label)}</span>
+            </button>
+          `;
+        }).join('');
+
+        // Front/Back SVG canvas
+        document.getElementById('repairInspCanvas').innerHTML = PD.renderInspectionSvg(
+          inspState.template,
+          inspState.markers,
+          { interactive: true }
+        );
+
+        // Badge count
+        const totalItems = inspState.markers.length + inspState.checks.length;
+        const badge = document.getElementById('repairInspBadge');
+        badge.textContent = String(totalItems);
+        badge.classList.toggle('hidden', totalItems === 0);
+
+        // Markers legend chips
+        const mList = document.getElementById('repairInspMarkersList');
+        if (!inspState.markers.length) {
+          mList.innerHTML = '<span class="text-[var(--muted-foreground)]">အပြင်ပိုင်း ထိခိုက်မှု အမှတ်အသား မရှိသေးပါ</span>';
+        } else {
+          mList.innerHTML = inspState.markers.map((m, i) => {
+            const d = PD.DAMAGE_TYPES.find(x => x.id === m.type) || PD.DAMAGE_TYPES[0];
+            const sideLbl = m.side === 'back' ? 'အနောက်' : 'အရှေ့';
+            return `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)]">
+                <span class="w-4 h-4 rounded-full text-white text-[10px] font-bold inline-flex items-center justify-center" style="background:${d.color}">${i + 1}</span>
+                <span>${sideLbl} · ${esc(d.label)}</span>
+                <button type="button" data-rm-pin="${i}" class="ml-0.5 text-[var(--muted-foreground)] hover:text-[var(--error)]">✕</button>
+              </span>
+            `;
+          }).join('');
+        }
+
+        // Pre-repair checklist pills
+        document.getElementById('repairInspChecklist').innerHTML = PD.INSPECTION_CHECKS.map(ck => {
+          const checked = inspState.checks.includes(ck.id);
+          return `
+            <button type="button" data-insp-check="${ck.id}" class="px-2 py-1 rounded-md text-[11px] font-medium transition ${
+              checked
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+                : 'bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+            }">${checked ? '✓ ' : ''}${esc(ck.label)}</button>
+          `;
+        }).join('');
+      }
+
+      function setInspectionPanelOpen(open) {
+        const panel = document.getElementById('repairInspPanel');
+        const arrow = document.getElementById('repairInspArrow');
+        panel.classList.toggle('hidden', !open);
+        arrow.textContent = open ? '▲' : '▼';
+      }
+
+      function renderInspectionReceiptBlock(insp) {
+        if (!insp) return '';
+        const markers = Array.isArray(insp.markers) ? insp.markers : [];
+        const checks = Array.isArray(insp.checks) ? insp.checks : [];
+        if (!markers.length && !checks.length) return '';
+
+        const legendHtml = markers.length
+          ? `<div class="flex flex-wrap gap-1.5 text-[11px] pt-1">
+              ${markers.map((m, i) => {
+                const d = PD.DAMAGE_TYPES.find(x => x.id === m.type) || PD.DAMAGE_TYPES[0];
+                return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--border)]">
+                  <strong style="color:${d.color}">#${i + 1}</strong> ${m.side === 'back' ? 'အနောက်' : 'အရှေ့'} (${esc(d.label)})
+                </span>`;
+              }).join('')}
+            </div>`
+          : '';
+
+        const checksHtml = checks.length
+          ? `<div class="flex flex-wrap gap-1 text-[11px] pt-1">
+              ${checks.map(cid => {
+                const ck = PD.INSPECTION_CHECKS.find(x => x.id === cid);
+                return ck ? `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)]">✓ ${esc(ck.label)}</span>` : '';
+              }).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div class="border-t border-[var(--border)] pt-2.5 space-y-1.5">
+            <div class="text-xs font-bold">ဖုန်းအပြင်ပိုင်း စစ်ဆေးမှတ်တမ်း (Device Inspection)</div>
+            <div class="max-w-[260px] mx-auto">
+              ${PD.renderInspectionSvg(insp.template, markers, { printMode: true })}
+            </div>
+            ${legendHtml}
+            ${checksHtml}
+          </div>
+        `;
       }
 
       function drawChart() {
@@ -1179,6 +1956,7 @@
       }
 
       function openRepairModal(existing = null) {
+        populateDiagramSelects();
         document.getElementById('repairModal').classList.remove('hidden');
         document.getElementById('repairForm').reset();
         if (existing) {
@@ -1196,6 +1974,16 @@
           document.getElementById('repairPartsCost').value = existing.partsCost ?? 0;
           document.getElementById('repairCharge').value = existing.charge ?? 0;
           document.getElementById('repairDeposit').value = existing.deposit ?? 0;
+
+          const exInsp = existing.inspection || {};
+          inspState = {
+            template: exInsp.template || PD.detectInspectionTemplate(existing.model),
+            manualTemplate: !!exInsp.template,
+            damageType: 'crack',
+            markers: Array.isArray(exInsp.markers) ? exInsp.markers.map(m => ({ ...m })) : [],
+            checks: Array.isArray(exInsp.checks) ? [...exInsp.checks] : []
+          };
+          setInspectionPanelOpen(inspState.markers.length > 0 || inspState.checks.length > 0);
         } else {
           document.getElementById('repairModalTitle').textContent = 'ဖုန်းပြင် စက်လက်ခံမှတ်တမ်းအသစ်';
           document.getElementById('repairId').value = '';
@@ -1203,7 +1991,16 @@
           document.getElementById('repairStatus').value = 'checking';
           document.getElementById('repairPartsCost').value = 0;
           document.getElementById('repairDeposit').value = 0;
+          inspState = {
+            template: 'android_punch',
+            manualTemplate: false,
+            damageType: 'crack',
+            markers: [],
+            checks: []
+          };
+          setInspectionPanelOpen(false);
         }
+        renderInspectionEditor();
         updateRepairPreview();
       }
 
@@ -1260,6 +2057,197 @@
       document.getElementById('btnCancelRepairModal').addEventListener('click', () => document.getElementById('repairModal').classList.add('hidden'));
       document.getElementById('btnCloseReceipt').addEventListener('click', () => document.getElementById('receiptModal').classList.add('hidden'));
       document.getElementById('btnPrintReceipt').addEventListener('click', () => window.print());
+
+      // Diagram modal & viewer controls
+      document.getElementById('btnAddDiagram').addEventListener('click', () => openCustomDiagramModal());
+      document.getElementById('btnEmptyAddDiagram').addEventListener('click', () => {
+        const q = (document.getElementById('diagramSearch').value || '').trim();
+        openCustomDiagramModal(null, {
+          brand: activeDiagramBrand !== 'all' ? activeDiagramBrand : PD.BRANDS[0],
+          model: q
+        });
+      });
+      document.getElementById('btnCloseDiagramViewer').addEventListener('click', () => document.getElementById('diagramViewerModal').classList.add('hidden'));
+      document.getElementById('btnCloseCustomDiagram').addEventListener('click', () => document.getElementById('customDiagramModal').classList.add('hidden'));
+      document.getElementById('btnCancelCustomDiagram').addEventListener('click', () => document.getElementById('customDiagramModal').classList.add('hidden'));
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        viewerState.zoom = Math.min(4, +(viewerState.zoom + 0.25).toFixed(2));
+        applyViewerTransform();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        viewerState.zoom = Math.max(0.5, +(viewerState.zoom - 0.25).toFixed(2));
+        applyViewerTransform();
+      });
+      document.getElementById('btnZoomReset').addEventListener('click', resetViewerZoom);
+
+      // Mouse wheel zoom & drag-to-pan on diagram viewport
+      const vp = document.getElementById('viewerViewport');
+      vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.15 : -0.15;
+        viewerState.zoom = Math.min(4, Math.max(0.5, +(viewerState.zoom + delta).toFixed(2)));
+        applyViewerTransform();
+      }, { passive: false });
+
+      vp.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.hw-node') || e.target.closest('button') || e.target.closest('a')) return;
+        viewerState.dragging = true;
+        viewerState.startX = e.clientX - viewerState.panX;
+        viewerState.startY = e.clientY - viewerState.panY;
+        vp.classList.add('dragging');
+        if (vp.setPointerCapture) {
+          try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+      vp.addEventListener('pointermove', (e) => {
+        if (!viewerState.dragging) return;
+        viewerState.panX = e.clientX - viewerState.startX;
+        viewerState.panY = e.clientY - viewerState.startY;
+        applyViewerTransform();
+      });
+      function endVpDrag() {
+        viewerState.dragging = false;
+        vp.classList.remove('dragging');
+      }
+      vp.addEventListener('pointerup', endVpDrag);
+      vp.addEventListener('pointercancel', endVpDrag);
+
+      // Click IC/Connector node in built-in SVG
+      document.getElementById('viewerStage').addEventListener('click', (e) => {
+        const nodeEl = e.target.closest('.hw-node');
+        if (!nodeEl || !viewerState.diagram || !viewerState.diagram.builtin) return;
+        viewerState.selectedNodeId = nodeEl.dataset.nodeId;
+        renderDiagramViewer();
+      });
+
+      // Auto-select Brand when typing a known model in Custom Diagram modal
+      document.getElementById('cdModel').addEventListener('input', (e) => {
+        const detected = PD.detectBrandFromModel(e.target.value);
+        if (detected) document.getElementById('cdBrand').value = detected;
+      });
+
+      // Custom diagram image upload & clear
+      document.getElementById('cdImageInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageFile(file);
+          setCdImagePreview(dataUrl);
+        } catch (_) {
+          toast('ပုံဖိုင် ဖတ်၍မရပါ');
+        }
+      });
+      document.getElementById('btnClearCdImage').addEventListener('click', () => {
+        document.getElementById('cdImageInput').value = '';
+        setCdImagePreview('');
+      });
+
+      // Save custom diagram to IndexedDB
+      document.getElementById('customDiagramForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('cdId').value;
+        const id = existingId || `cd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const item = {
+          id,
+          builtin: false,
+          brand: document.getElementById('cdBrand').value,
+          category: document.getElementById('cdCategory').value,
+          model: document.getElementById('cdModel').value.trim(),
+          chipset: document.getElementById('cdChipset').value.trim(),
+          title: document.getElementById('cdTitle').value.trim(),
+          imageData: cdImageDataUrl || '',
+          link: document.getElementById('cdLink').value.trim(),
+          notes: document.getElementById('cdNotes').value.trim(),
+          updatedAt: todayStr(0)
+        };
+        try {
+          await PD.store.save(item);
+          const idx = customDiagrams.findIndex(x => x.id === id);
+          if (idx >= 0) customDiagrams[idx] = item;
+          else customDiagrams.unshift(item);
+          document.getElementById('customDiagramModal').classList.add('hidden');
+          populateDiagramSelects();
+          renderDiagrams();
+          if (!document.getElementById('diagramViewerModal').classList.contains('hidden')) {
+            if (viewerState.diagram && viewerState.diagram.id === id) {
+              viewerState.diagram = item;
+            }
+            renderDiagramViewer();
+          }
+          toast(idx >= 0 ? 'Diagram ပြင်ဆင်သိမ်းဆည်းပြီးပါပြီ' : 'ကိုယ်ပိုင် Diagram သိမ်းဆည်းပြီးပါပြီ');
+        } catch (_) {
+          toast('Diagram သိမ်းဆည်းရာတွင် အမှားဖြစ်ပွားပါသည်');
+        }
+      });
+
+      // Inspection Diagram editor events inside Repair modal
+      document.getElementById('btnToggleInspection').addEventListener('click', () => {
+        const panel = document.getElementById('repairInspPanel');
+        setInspectionPanelOpen(panel.classList.contains('hidden'));
+      });
+      document.getElementById('repairInspTemplate').addEventListener('change', (e) => {
+        inspState.template = e.target.value;
+        inspState.manualTemplate = true;
+        renderInspectionEditor();
+      });
+      document.getElementById('repairModel').addEventListener('input', (e) => {
+        if (!inspState.manualTemplate) {
+          const detected = PD.detectInspectionTemplate(e.target.value);
+          if (detected !== inspState.template) {
+            inspState.template = detected;
+            renderInspectionEditor();
+          }
+        }
+      });
+      document.getElementById('btnUndoInspPin').addEventListener('click', () => {
+        if (inspState.markers.length) {
+          inspState.markers.pop();
+          renderInspectionEditor();
+        }
+      });
+      document.getElementById('btnClearInspPins').addEventListener('click', () => {
+        inspState.markers = [];
+        renderInspectionEditor();
+      });
+
+      // Tap/click on Front or Back SVG to add or remove a damage marker
+      document.getElementById('repairInspCanvas').addEventListener('click', (e) => {
+        const pin = e.target.closest('.insp-pin');
+        if (pin) {
+          const idx = parseInt(pin.dataset.pinIdx, 10);
+          if (Number.isFinite(idx)) {
+            inspState.markers.splice(idx, 1);
+            renderInspectionEditor();
+          }
+          return;
+        }
+        const svg = e.currentTarget.querySelector('svg');
+        if (!svg) return;
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const svgX = ((e.clientX - rect.left) / rect.width) * 350;
+        const svgY = ((e.clientY - rect.top) / rect.height) * 286;
+
+        let side = null;
+        let nx = 0;
+        let ny = (svgY - 14) / 246;
+        if (svgX >= 16 && svgX <= 154 && svgY >= 10 && svgY <= 264) {
+          side = 'front';
+          nx = (svgX - 20) / 130;
+        } else if (svgX >= 196 && svgX <= 334 && svgY >= 10 && svgY <= 264) {
+          side = 'back';
+          nx = (svgX - 200) / 130;
+        }
+        if (!side) return;
+        inspState.markers.push({
+          side,
+          x: Math.min(0.95, Math.max(0.05, +nx.toFixed(3))),
+          y: Math.min(0.95, Math.max(0.05, +ny.toFixed(3))),
+          type: inspState.damageType
+        });
+        renderInspectionEditor();
+      });
 
       document.querySelectorAll('.ttype-btn').forEach(b => b.addEventListener('click', () => setTradeType(b.dataset.ttype)));
       document.getElementById('tradeStatus').addEventListener('change', (e) => {
@@ -1335,6 +2323,7 @@
         const status = document.getElementById('repairStatus').value;
         const deposit = status === 'delivered' ? charge : Math.min(charge, Math.max(0, parseFloat(document.getElementById('repairDeposit').value) || 0));
 
+        const hasInspection = inspState.markers.length > 0 || inspState.checks.length > 0;
         const rec = {
           id,
           date: document.getElementById('repairDate').value || todayStr(0),
@@ -1349,6 +2338,11 @@
           partsCost,
           charge,
           deposit,
+          inspection: hasInspection ? {
+            template: inspState.template,
+            markers: inspState.markers.map(m => ({ ...m })),
+            checks: [...inspState.checks]
+          } : null,
           isSample: false
         };
 
@@ -1363,10 +2357,53 @@
       });
 
       document.addEventListener('click', (e) => {
+        // Click custom diagram thumbnail to open viewer
+        const thumb = e.target.closest('[data-view-thumb]');
+        if (thumb) {
+          openDiagramViewer(thumb.dataset.viewThumb);
+          return;
+        }
+
         const el = e.target.closest('button');
         if (!el) return;
 
-        if (el.dataset.editTrade) {
+        if (el.dataset.dbrand) {
+          activeDiagramBrand = el.dataset.dbrand;
+          renderDiagrams();
+        } else if (el.dataset.viewDiagram) {
+          openDiagramViewer(el.dataset.viewDiagram);
+        } else if (el.dataset.viewerLayer) {
+          viewerState.layer = el.dataset.viewerLayer;
+          renderDiagramViewer();
+        } else if (el.dataset.attachModel !== undefined) {
+          openCustomDiagramModal(null, { brand: el.dataset.attachBrand, model: el.dataset.attachModel });
+        } else if (el.dataset.editDiagram) {
+          const cd = customDiagrams.find(x => x.id === el.dataset.editDiagram);
+          if (cd) openCustomDiagramModal(cd);
+        } else if (el.dataset.delDiagram) {
+          const cd = customDiagrams.find(x => x.id === el.dataset.delDiagram);
+          if (cd) showConfirm('Diagram ဖျက်မည်လား?', `"${cd.model} — ${cd.title}" ကို ဖျက်လိုက်ပါက ပြန်ယူ၍မရနိုင်ပါ။`, async () => {
+            await PD.store.remove(cd.id);
+            customDiagrams = customDiagrams.filter(x => x.id !== cd.id);
+            document.getElementById('diagramViewerModal').classList.add('hidden');
+            renderDiagrams();
+            toast('Diagram ဖျက်ပြီးပါပြီ');
+          });
+        } else if (el.dataset.openModelDiagram !== undefined) {
+          openModelDiagramFromRepair(el.dataset.openModelDiagram);
+        } else if (el.dataset.dmgType) {
+          inspState.damageType = el.dataset.dmgType;
+          renderInspectionEditor();
+        } else if (el.dataset.rmPin !== undefined) {
+          const i = parseInt(el.dataset.rmPin, 10);
+          if (Number.isFinite(i)) { inspState.markers.splice(i, 1); renderInspectionEditor(); }
+        } else if (el.dataset.inspCheck) {
+          const cid = el.dataset.inspCheck;
+          const idx = inspState.checks.indexOf(cid);
+          if (idx >= 0) inspState.checks.splice(idx, 1);
+          else inspState.checks.push(cid);
+          renderInspectionEditor();
+        } else if (el.dataset.editTrade) {
           const t = state.trades.find(x => x.id === el.dataset.editTrade);
           if (t) openTradeModal(t);
         } else if (el.dataset.delTrade) {
@@ -1432,10 +2469,15 @@
                 ${r.issueDetail ? `<div class="text-[var(--muted-foreground)] bg-[var(--background)] p-2 rounded">${esc(r.issueDetail)}</div>` : ''}
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">အခြေအနေ:</span><strong>${st.label}</strong></div>
               </div>
+              ${renderInspectionReceiptBlock(r.inspection)}
               <div class="border-t border-[var(--border)] pt-2.5 space-y-1 text-xs">
                 <div class="flex justify-between text-sm font-bold"><span>ပြင်ဆင်ခ စုစုပေါင်း:</span><span class="tabular-nums">${fmt(r.charge)}</span></div>
                 <div class="flex justify-between"><span>စရန် / ပေးပြီးငွေ:</span><span class="tabular-nums">${fmt(r.deposit || 0)}</span></div>
                 <div class="flex justify-between font-bold ${due > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'}"><span>ကျန်ငွေ:</span><span class="tabular-nums">${fmt(due)}</span></div>
+              </div>
+              <div class="border-t border-[var(--border)] pt-4 mt-2 grid grid-cols-2 gap-4 text-center text-[11px] text-[var(--muted-foreground)]">
+                <div class="pt-4 border-b border-dashed border-[var(--border)]">ဖောက်သည် လက်မှတ်</div>
+                <div class="pt-4 border-b border-dashed border-[var(--border)]">ဆိုင်တာဝန်ခံ လက်မှတ်</div>
               </div>
             `);
           }
@@ -1451,6 +2493,10 @@
       ['repairSearch', 'repairStatusFilter'].forEach(id => {
         document.getElementById(id).addEventListener('input', renderRepairs);
         document.getElementById(id).addEventListener('change', renderRepairs);
+      });
+      ['diagramSearch', 'diagramCategoryFilter', 'diagramSourceFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderDiagrams);
+        document.getElementById(id).addEventListener('change', renderDiagrams);
       });
       document.getElementById('btnToggleTradeFilters').addEventListener('click', () => {
         document.getElementById('tradeFilterRow').classList.toggle('hidden');
@@ -1492,25 +2538,32 @@
       });
 
       document.getElementById('btnBackupJson').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const payload = { ...state, customDiagrams };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = `phone_shop_backup_${todayStr(0)}.json`; a.click();
         URL.revokeObjectURL(url);
-        toast('JSON Backup သိမ်းဆည်းပြီးပါပြီ');
+        toast('JSON Backup (Diagram အပါအဝင်) သိမ်းဆည်းပြီးပါပြီ');
       });
 
       document.getElementById('importJsonInput').addEventListener('change', (e) => {
         const f = e.target.files[0];
         if (!f) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           try {
             const p = JSON.parse(reader.result);
             if (!Array.isArray(p.trades) || !Array.isArray(p.repairs)) throw new Error();
-            state = p;
+            const importedDiagrams = Array.isArray(p.customDiagrams) ? p.customDiagrams : null;
+            const { customDiagrams: _omit, ...ledgerState } = p;
+            state = ledgerState;
             state.shop = state.shop || { name: 'ဖုန်းရောင်းဝယ် & ဖုန်းပြင် စာရင်း', phone: '', address: '' };
+            if (importedDiagrams) {
+              await PD.store.replaceAll(importedDiagrams);
+              customDiagrams = importedDiagrams;
+            }
             document.getElementById('currencySelect').value = state.currency || 'MMK';
-            saveState(); renderAll(); toast('Backup ဒေတာ ပြန်တင်ပြီးပါပြီ');
+            saveState(); populateDiagramSelects(); renderAll(); toast('Backup ဒေတာ ပြန်တင်ပြီးပါပြီ');
           } catch (_) { toast('Backup ဖိုင်ပုံစံ မမှန်ကန်ပါ'); }
         };
         reader.readAsText(f);
@@ -1523,7 +2576,13 @@
       state = loadState();
       updateThemeIcon();
       document.getElementById('currencySelect').value = state.currency || 'MMK';
+      populateDiagramSelects();
       renderAll();
+      PD.store.getAll().then(list => {
+        customDiagrams = Array.isArray(list) ? list : [];
+        populateDiagramSelects();
+        renderDiagrams();
+      }).catch(() => {});
     })();
   </script>
 </body>
